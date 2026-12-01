@@ -735,6 +735,7 @@ function openOnline() {
   renderOnline({ status: "none" });
 }
 function renderOnline(snap) {
+  if (window.COACH) COACH.closeOffer(); // the first-visit card must not cover the online form or the room code
   $("#pstage").hidden = true;
   const box = $("#ponline");
   box.hidden = false;
