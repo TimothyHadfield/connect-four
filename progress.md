@@ -67,6 +67,7 @@ A Connect Four site in the board-games family: play the computer at measured lev
 | Undo, reload, resume, joining a room | silent (more than one move changed) | none |
 
 ## Traps
+- 2026-12-01: the online form's title is indented clear of the My stats badge. Test: `tests/overlap-ui.mjs <url>`.
 - 2026-12-01: the first-visit coach card covered the name field and the room code online; `renderOnline` closes it.
 - **Variants (build 13):** cell value 3 = a Wall (Power discs); code that counts discs or colours must ignore it. Five's 12 starting discs aren't anyone's supply (app.js `leftOf`/`totalOf`). Stored moves can carry `w: "a"|"b"|"w"`: replay them with `actOf(m)` from game.js, never by hand. Game/option flags `five` / `power` are kept only when on (saved.js `variantFlags`), so older saves look the same. The exact solver/book never run for Five/Power (worker routes them to `varValues`).
 - **Kits re-copied 2026-10-27 (kitfix, build 12):** game-coach 1.1.0 (rules tabs wrap; the guided-game note beside the tall board keeps title + 2 lines + buttons instead of a thin strip) and game-pwa 1.3.0. The app.js `pwa:cache` workaround is gone: index.html's pwa.js tag lists `data-extra="js/solver.wasm data/book7x6.bin data/puzzles.json"` (kit 1.3.0 also crawls quoted .wasm/.bin paths). pwa-check 18/18 after removing it. A new later-loaded file goes in that list.

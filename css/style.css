@@ -242,6 +242,7 @@ table.strength th:first-child, table.strength td:first-child { text-align: left;
 .seat:last-child { border-bottom: 0; }
 .on-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--muted); }
 .on-dot.on { background: var(--good); }
+.online-wrap h2 { padding-left: 46px; } /* clear of the My stats badge in the corner */
 .online-wrap { max-width: 460px; width: 100%; margin: 8px auto auto; display: flex; flex-direction: column; gap: 10px; }
 /* ---------------------------------------------------------------- study */
 .study { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
