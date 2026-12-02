@@ -139,6 +139,19 @@ function negamax(cur: u64, mask: u64, moves: i32, alpha: i32, beta: i32): i32 {
   return alpha;
 }
 
+// One null-window test: is the score of the position (side to move's view) above `med`?
+// Returns 1 (score > med), 0 (score <= med) or -1000 if maxNodes ran out.
+export function above(cl: u32, ch: u32, ml: u32, mh: u32, moves: i32, med: i32, maxNodes: f64): i32 {
+  const cur: u64 = ((<u64>ch) << 32) | <u64>cl;
+  const mask: u64 = ((<u64>mh) << 32) | <u64>ml;
+  nodes = 0; stopped = false;
+  budget = maxNodes > 0 ? maxNodes : 1e300;
+  if (winPos(cur, mask) & ((mask + BOTTOM) & BOARD)) return (WH + 1 - moves) / 2 > med ? 1 : 0;
+  const r = negamax(cur, mask, moves, med, med + 1);
+  if (stopped) return -1000;
+  return r > med ? 1 : 0;
+}
+
 // Exact score of a position (side to move's view). Returns -1000 if maxNodes ran out.
 export function solve(cl: u32, ch: u32, ml: u32, mh: u32, moves: i32, weak: bool, maxNodes: f64): i32 {
   const cur: u64 = ((<u64>ch) << 32) | <u64>cl;

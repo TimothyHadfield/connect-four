@@ -721,7 +721,7 @@ async function loadMainThreadSolver(W, H) {
   // Computer seats in an online room run in the host's page (online.js calls game.bot directly).
   try {
     if (fitsWasm(W, H)) useFast(await makeFast(await (await fetch("js/solver.wasm")).arrayBuffer(), W, H, 20));
-    if (W === 7 && H === 6) useBook(decodeBook(new Uint8Array(await (await fetch("data/book7x6.bin")).arrayBuffer())));
+    if ((W === 7 && H === 6) || (W === 6 && H === 5)) useBook(decodeBook(new Uint8Array(await (await fetch(`data/book${W}x${H}.bin`)).arrayBuffer())), W, H);
   } catch (e) { /* computer falls back to look-ahead */ }
 }
 function openOnline() {

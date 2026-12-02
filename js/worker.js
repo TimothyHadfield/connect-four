@@ -7,12 +7,12 @@
  */
 import { makeFast, fitsWasm } from "./fast.js";
 import { decodeBook } from "./book.js";
-import { useFast, useBook, analyzeColumns, botMove, popValues } from "./ai.js";
+import { useFast, useBook, analyzeColumns, botMove, popValues, BOOK_DEPTH } from "./ai.js";
 import { varValues } from "./variants.js";
 
 let size = "";
 let wasmBytes = null;
-let book = null;
+const books = {}; // size -> opening book Map (null if it failed to load)
 
 async function init(W, H, bits = 21) {
   const key = W + "x" + H;
@@ -26,11 +26,15 @@ async function init(W, H, bits = 21) {
     } catch (e) { fast = null; }
   }
   useFast(fast);
-  if (W === 7 && H === 6 && !book) {
-    try { book = decodeBook(new Uint8Array(await (await fetch(new URL("../data/book7x6.bin", import.meta.url))).arrayBuffer())); } catch (e) { book = null; }
+  let b = null;
+  if (BOOK_DEPTH[key]) {
+    if (!(key in books)) {
+      try { books[key] = decodeBook(new Uint8Array(await (await fetch(new URL(`../data/book${key}.bin`, import.meta.url))).arrayBuffer())); } catch (e) { books[key] = null; }
+    }
+    b = books[key];
   }
-  useBook(W === 7 && H === 6 ? book : null);
-  return { fast: !!fast, book: !!(W === 7 && H === 6 && book) };
+  useBook(b, W, H);
+  return { fast: !!fast, book: !!b };
 }
 
 let queue = Promise.resolve();

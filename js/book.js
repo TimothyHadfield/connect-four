@@ -25,6 +25,14 @@ export function bookKey(cells) {
   return Math.min(a, b);
 }
 
+/** Same key for any board up to 7 rows (each column a (H+1)-bit code); needs W*(H+1) <= 52. */
+export function bookKeyWH(cells, W, H) {
+  const codes = colCodes(cells, W, H), base = 1 << (H + 1);
+  let a = 0, b = 0;
+  for (let c = W - 1; c >= 0; c--) { a = a * base + codes[c]; b = b * base + codes[W - 1 - c]; }
+  return Math.min(a, b);
+}
+
 export function encodeBook(entries /* Map key -> value */) {
   const keys = [...entries.keys()].sort((x, y) => x - y);
   const out = [];

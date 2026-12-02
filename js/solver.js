@@ -179,7 +179,52 @@ function hroot(${L("c")},${L("m")},moves,depth){
   return hsearch(${L("c")},${L("m")},moves,depth,-1e9,1e9);
 }
 function clearTT(){TV.fill(0);}
-return {negamax,solve,canWinNext,winPos,aligned,hroot,evalPos,clearTT,popc,
+// ---- Deep look-ahead (the Perfect level when a position is too big to solve in time):
+// alpha-beta with its own transposition table, iterative deepening driven from JS, and an
+// evaluation that knows Connect Four's odd/even threat rule (first player wants threats on
+// odd rows counted from 1, second player on even rows).
+const DTS=1<<cfg.deepBits;
+${ws.map((i) => `let DK${i}=null;`).join("")}let DV=null,DD=null,DF=null,DM=null;
+function deepAlloc(){if(DV)return;${ws.map((i) => `DK${i}=new Int32Array(DTS);`).join("")}DV=new Int16Array(DTS);DD=new Int8Array(DTS);DF=new Uint8Array(DTS);DM=new Int8Array(DTS);}
+function deepClear(){if(DF)DF.fill(0);}
+const ODD=new Int32Array(N); // rows 1,3,5,... counted from 1 (row index even)
+for(let col=0;col<W;col++){const w=col>>2,sh=(col&3)*8;for(let r=0;r<H;r+=2)ODD[w]|=1<<(sh+r);}
+const EW=cfg.ew||[8,3,2,1];
+function evalD(${L("c")},${L("m")},moves){
+  const first=(moves&1)===0; // side to move dropped first?
+  ${WPI("a", ws.map((i) => `c${i}`), "m")}
+  ${WPI("b", ws.map((i) => `c${i}^m${i}`), "m")}
+  ${ws.map((i) => `const ao${i}=popc(a${i}&ODD[${i}]),ae${i}=popc(a${i}&~ODD[${i}]),bo${i}=popc(b${i}&ODD[${i}]),be${i}=popc(b${i}&~ODD[${i}]);`).join("")}
+  const ao=${ws.map((i) => `ao${i}`).join("+")},ae=${ws.map((i) => `ae${i}`).join("+")},bo=${ws.map((i) => `bo${i}`).join("+")},be=${ws.map((i) => `be${i}`).join("+")};
+  const cen=${ws.map((i) => `popc(c${i}&CENTER[${i}])-popc((c${i}^m${i})&CENTER[${i}])`).join("+")};
+  const mine=first?EW[0]*ao+EW[1]*ae:EW[0]*ae+EW[1]*ao;
+  const theirs=first?EW[0]*be+EW[1]*bo:EW[0]*bo+EW[1]*be;
+  return mine-theirs+EW[2]*cen+EW[3];
+}
+function dsearch(${L("c")},${L("m")},moves,depth,alpha,beta){
+  if(++nodes>budget){stop=true;return 0;}
+  const LOSS=-(${BIG}+((WH-moves)>>1));
+  ${nonLosing}
+  if(moves>=WH-2) return 0;
+  if(depth<=0) return evalD(${L("c")},${L("m")},moves);
+  ${keyExpr}${hashExpr.replace("TTS-1", "DTS-1")}
+  let ttm=-1;const a0=alpha;
+  if(${ttMatch.replace(/TK/g, "DK")}&&DF[idx]){ttm=DM[idx];
+    if(DD[idx]>=depth){const v=DV[idx],f=DF[idx];
+      if(f===1)return v; if(f===2){if(v>alpha)alpha=v;}else if(v<beta)beta=v; if(alpha>=beta)return v;}}
+  ${order.replace("SCOREFN", `${popAll("w")}+(col===ttm?1000:0)`)}
+  let best=-1e9,bm=-1;
+  for(let i=cnt-1;i>=0;i--){${child("dsearch")},depth-1,-beta,-alpha);
+    if(stop) return 0;
+    if(sc>best){best=sc;bm=col;}
+    if(sc>alpha)alpha=sc;
+    if(alpha>=beta)break;
+  }
+  ${ws.map((i) => `DK${i}[idx]=k${i};`).join("")}DV[idx]=best;DD[idx]=depth;DM[idx]=bm;DF[idx]=best<=a0?3:best>=beta?2:1;
+  return best;
+}
+function setBudget(b){budget=b||Infinity;stop=false;}
+return {negamax,solve,canWinNext,winPos,aligned,hroot,evalPos,clearTT,popc,dsearch,evalD,deepAlloc,deepClear,setBudget,get stopped(){return stop;},
   get nodes(){return nodes;}, set nodes(v){nodes=v;}, R(){return [${ws.map((i) => `R${i}`).join(",")}];}, CMW, ORDER, BM:[${ws.map((i) => `BM${i}`).join(",")}], BOT:[${ws.map((i) => `BOT${i}`).join(",")}]};
 `;
 }
@@ -187,13 +232,13 @@ return {negamax,solve,canWinNext,winPos,aligned,hroot,evalPos,clearTT,popc,
 const cache = new Map();
 
 /** makeSolver(W, H) -> solver for that board size (cached). */
-export function makeSolver(W = 7, H = 6, { ttBits = 21 } = {}) {
+export function makeSolver(W = 7, H = 6, { ttBits = 21, deepBits = 19, ew = null } = {}) {
   if (!(W >= 4 && W <= 12 && H >= 4 && H <= 7)) throw new Error("Board size not supported: " + W + "x" + H);
-  const ck = W + "x" + H + ":" + ttBits;
+  const ck = W + "x" + H + ":" + ttBits + ":" + deepBits + ":" + (ew ? ew.join(",") : "");
   if (cache.has(ck)) return cache.get(ck);
   const N = Math.ceil(W / 4);
   const ttSize = 1 << ttBits;
-  const core = new Function("cfg", genSource(W, H, N))({ W, H, N, ttSize });
+  const core = new Function("cfg", genSource(W, H, N))({ W, H, N, ttSize, deepBits, ew });
   const WH = W * H;
 
   const bit = (col, row) => [col >> 2, 1 << ((col & 3) * 8 + row)];
@@ -275,6 +320,50 @@ export function makeSolver(W = 7, H = 6, { ttBits = 21 } = {}) {
     }
     return out;
   }
+  /**
+   * Deep look-ahead for the side to move: iterative deepening until `maxNodes` is used up.
+   * `cols` limits the columns tried (default all). Returns { col, value, depth, nodes }, where
+   * value is from the side to move's view (exact wins/losses as +-(BIG+s)); col -1 = no move.
+   */
+  function deepRoot(p, { maxNodes = 1e6, maxDepth = 99, cols = null } = {}) {
+    core.deepAlloc();
+    core.nodes = 0; core.setBudget(maxNodes);
+    let order = core.ORDER.filter((c) => canPlay(p, c) && (!cols || cols.includes(c)));
+    if (!order.length) return { col: -1, value: 0, depth: 0, nodes: 0 };
+    for (const c of order) if (isWin(p, c)) return { col: c, value: BIG + ((WH + 1 - p.moves) >> 1), depth: 1, nodes: 0 };
+    const kids = new Map(), lose = new Map();
+    for (const c of order) {
+      const q = play(clone(p), c);
+      kids.set(c, q);
+      // a move that lets the other player win at once (they'd simply take it)
+      if (q.moves < WH && core.canWinNext(...q.c, ...q.m)) lose.set(c, -(BIG + ((WH + 1 - q.moves) >> 1)));
+    }
+    let best = order[0], bestV = -1e9, depth = 0;
+    for (let d = 1; d <= maxDepth && d <= WH - p.moves; d++) {
+      let alpha = -1e9, cur = -1, ok = true;
+      for (const c of order) {
+        const q = kids.get(c);
+        let v;
+        if (lose.has(c)) v = lose.get(c);
+        else if (q.moves >= WH) v = 0;
+        else {
+          v = -core.dsearch(...q.c, ...q.m, q.moves, d - 1, -1e9, -alpha);
+          if (core.stopped) { ok = false; break; }
+        }
+        if (v > alpha) { alpha = v; cur = c; }
+      }
+      if (!ok) break;
+      best = cur; bestV = alpha; depth = d;
+      order = [cur, ...order.filter((c) => c !== cur)];
+      if (Math.abs(alpha) >= BIG) break; // proven win or every move loses
+    }
+    if (!depth) { // not even one ply finished: take the first move that doesn't lose at once
+      const safe = order.find((c) => !lose.has(c));
+      best = safe === undefined ? order[0] : safe; bestV = 0;
+    }
+    core.setBudget(0);
+    return { col: best, value: bestV, depth, nodes: core.nodes };
+  }
   /** Turns a score into "who wins and on which of their turns". */
   function describe(score, moves) {
     if (score === 0) return { result: "draw", turns: null, plies: WH - moves };
@@ -295,7 +384,7 @@ export function makeSolver(W = 7, H = 6, { ttBits = 21 } = {}) {
     const k2 = mc.map((x, i) => ((x + mm[i]) >>> 0).toString(36)).join(".");
     return k < k2 ? k : k2;
   }
-  const api = { W, H, N, WH, BIG, core, empty, clone, canPlay, play, isWin, fromMoves, fromGrid, solvePos, analyze, hAnalyze, describe, key,
+  const api = { W, H, N, WH, BIG, core, empty, clone, canPlay, play, isWin, fromMoves, fromGrid, solvePos, analyze, hAnalyze, deepRoot, describe, key,
     get nodes() { return core.nodes; }, set nodes(v) { core.nodes = v; }, clearTT: core.clearTT, order: Array.from(core.ORDER) };
   cache.set(ck, api);
   return api;

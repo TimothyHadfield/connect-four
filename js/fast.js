@@ -34,5 +34,12 @@ export async function makeFast(bytes, W, H, ttBits = 22) {
     if (moves >= WH) return 0;
     return x.solve(cl, ch, ml, mh, moves, opts.weak ? 1 : 0, opts.maxNodes || 0);
   }
-  return { W, H, WH, solve, encode, clearTT: () => x.clearTT(), nodes: () => x.getNodes(), reinit: (w, h, b = ttBits) => x.init(w, h, b) };
+  /** one null-window test: 1 if the side to move's score is above med, 0 if not, ABORTED if out of budget */
+  function above(cells, toMove, med, maxNodes = 0) {
+    const [cl, ch, ml, mh, moves] = encode(cells, toMove);
+    if (moves >= WH) return 0 > med ? 1 : 0;
+    if (!x.above) { const s = solve(cells, toMove, { maxNodes }); return s === ABORTED ? ABORTED : s > med ? 1 : 0; }
+    return x.above(cl, ch, ml, mh, moves, med, maxNodes);
+  }
+  return { W, H, WH, solve, above, encode, clearTT: () => x.clearTT(), nodes: () => x.getNodes(), reinit: (w, h, b = ttBits) => x.init(w, h, b) };
 }
