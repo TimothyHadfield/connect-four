@@ -1,7 +1,7 @@
 # progress — Connect Four
 
 ## START HERE
-Read this, then CLAUDE.md (commands, traps), then docs/rules-check.md and docs/ideas.md. Last updated 2026-11-27 (build 16 fit pass; earlier: build 13, wave 3: Five in a row + Power discs variants, Videos in the rules sheet, one-column Hint, Play again, touch ghost disc, Board/Rules rows in New game, computer speed).
+Read this, then CLAUDE.md (commands, traps), then docs/rules-check.md and docs/ideas.md. Last updated 2026-12-01 (build 17 Perfect strength pass; build 16 fit pass; earlier: build 13, wave 3: Five in a row + Power discs variants, Videos in the rules sheet, one-column Hint, Play again, touch ghost disc, Board/Rules rows in New game, computer speed).
 
 ## Goal right now
 A Connect Four site in the board-games family: play the computer at measured levels, study games with a perfect solver, check a real table's board, and play friends online. Built as part of Tim's "add risk, clue, battleship, connect four, … to the list of games" wave. Live: https://timothyhadfield.github.io/connect-four/ (repo TimothyHadfield/connect-four).
@@ -9,6 +9,7 @@ A Connect Four site in the board-games family: play the computer at measured lev
 ## Status
 | Part | State |
 |---|---|
+| Perfect strength pass 2026-12-01 (build 17) | Shipped, live (ea10aed). New Perfect vs the old one (frozen in tests/baseline-ai/): 7×6 **0 result-changing moves in 645** checked (old 0.075 per game per side); 6×5 and 5×4 perfect; 8×7 about 65% (36 games, ±~16); 9×7 93.8% ±12.3 (16 games); Pop Out about 63.5% (100 games, ±~9). Slowest move on the laptop: 7×6 2.3 s CPU (was 3.9), 6×5 0.6 s (was 2.3), Pop Out 1.8 s (was 3.3), 8×7 mean 0.4 s (was 5). How: fixed node budgets (`PERFECT` in ai.js), null-window proofs (wasm `above`), deep look-ahead (solver.js `deepRoot`), 6×5 opening book (data/book6x5.bin, `tools/build-small-book.mjs 6x5 8`), Pop Out js/popdeep.js; among equal moves it picks the hardest one for a person. Arena: `node tests/arena.mjs --a new:perfect --b base:perfect --size 7x6 --games 40 --oracle --progress` (`--popout`, `--size 8x7`; max 2 at a time). Details + next step: docs/ai-strength.md. Tests: tests/perfect.test.js (3). |
 | Fit pass 2026-11-27 (build 16) | Done. Phone on its side: Hint/Undo/New game sit on the table under the other player's seat (app.js `placeControls` moves `#pactions` into `#ptable`, CSS area `act`), board column 33.8 → 40.3 px, board 66% → 79% of the height. 320 px: thinner Play margins, column 35.5 → 36.6 px. Seat captions 10–11 → 12 px, far name 13 px, My stats caption 10.5 px. Check: `node tests/fit-ui.mjs [url] [shotDir]` (nearly full board, 5 sizes; 20 failed on build 15). |
 | Wave-3 kit sweep (build 14, 2026-10-28) | Done. game-coach 1.2.0 (offer `place:"auto", avoid:["#bNew"]`) + game-pwa 1.4.0 copied; offer covers neither tab bar nor New game at 393×659/320×568/659×393; Settings no sideways scroll at 320; no `<select>`. |
 | Rules engine (js/game.js, rules.js) | Done. Sizes 7×6, 6×5, 8×7, 9×7, 5×4; Pop Out (own-pop, both-four goes to the popper, repetition draw at 3, full-board pop-or-draw). |
@@ -113,6 +114,7 @@ A Connect Four site in the board-games family: play the computer at measured lev
 - Fit pass (build 16): sideways layout seen only in headless WebKit at 659×393; turning a real phone mid-game (buttons move on the orientation change) not felt. On a fresh profile the first-visit coach offer overlaps the Hint button's left edge by ~5 px at 659×393 (offer is a one-time card; left as is).
 - Build 10: home-screen install and offline play on a real iPhone (pwa-check 18/18 in headless WebKit + Chromium only); guided game felt only via scripted taps at 393×659, 659×393, 1280×800.
 - "Perfect" is truly perfect only when the solver finishes in time: in 1 of 900 measured games it did worse than its start allowed; on 9×7 and Pop Out it looks ahead and can be beaten (said in Help).
+- Strength pass (build 17): phone speed reasoned from laptop CPU time ×3 (7×6 worst case about 7 s on a phone, typical well under 1 s), not timed on a real iPhone. js/strength-data.js (Study › Lab table, Elo) NOT re-measured for the new Perfect (full rerun is 3,700 games). 8×7 / 9×7 / Pop Out samples are small; those boards can't be checked by the oracle. 7×6 positions with 9–11 discs can still slip if the proof runs out of budget (none seen in 645 moves). Page check: headless WebKit 393 px, 6×5 Perfect opens instantly from the book, 0 console errors. tests/fx.test.js is timing-flaky when the laptop is at 100% load (fails on untouched main too).
 - Pop Out analysis is heuristic, not solved.
 - Sounds never heard by ear: headless WebKit on Windows has no Web Audio, so checks used a fake AudioContext (which sounds fire, when). Loudness/feel on a real iPhone not checked.
 - Table look (build 5): the slider slide-out and disc lift-off seen only as running animations in headless WebKit, not by eye on a phone.

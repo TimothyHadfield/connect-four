@@ -66,3 +66,9 @@
 - **Asked:** Tim (all games): "make sure that they all are good in theat aspect specifically" (spacing, sizing, seeing the full screen). Manager: nearly full board, grid as big as the screen allows, column taps ≥ 36 px, readable status.
 - **Built:** phone on its side puts Hint/Undo/New game on the table under the other seat (app.js `placeControls` + CSS area `act`), board column 2fr → 2.4fr; 320 px Play margins thinner; seat captions 12 px. tests/fit-ui.mjs (new).
 - **Verified:** fit-ui 20 FAIL on build 15 → all pass (659×393 column 33.8 → 40.3 px, board 66 → 79% of the height; 320 column 35.5 → 36.6 px; captions 10 → 12 px); npm 69/69; layout/regress/edge pass, pwa-check 18/18 (local WebKit); 5-button Pop Out row fits beside the board at 659×393; after shots looked at (manager scratchpad `fit-c4/after/`).
+
+## 2026-12-01 — Perfect strength pass (build 17)
+- **Asked:** Tim (all games): "make them all basically perfect, but let's just start with very very good for now". Manager: arena + frozen baseline first, Perfect only, phone speed, measure vs the solver.
+- **Built:** choosePerfect rewrite (fixed budgets, null-window proofs via new wasm `above`, deep look-ahead `deepRoot`, hardest-for-a-person tie-break), 6×5 opening book, Pop Out popdeep.js, tests/arena.mjs + tests/baseline-ai/, tests/perfect.test.js (4 old-Perfect draw→loss positions; failed on the old pick), docs/ai-strength.md.
+- **Verified:** arena numbers in progress.md Status; npm 69/72 with only fx.test.js timing failures under 100% laptop load (4/5 clean reruns; untouched main fails the same way); headless WebKit 393 px 6×5 Perfect game, 0 errors; live BUILD 17 + book6x5.bin (80,521 bytes) served.
+- **Next:** 7×6 move book for 9–10 discs (about a day of compute) would make 7×6 exact at phone speed; strength-data.js not re-measured.
