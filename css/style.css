@@ -347,3 +347,5 @@ table.strength th:first-child, table.strength td:first-child { text-align: left;
 .fx-set .seg button[aria-pressed="true"] { background: rgba(110,168,254,.14); border-color: var(--accent); color: var(--accent); }
 .fx-set .q { width: 19px; height: 19px; font-size: 12px; background: var(--bg-soft); margin-left: 4px; cursor: pointer; position: relative; }
 .fx-set .fx-test { min-height: 36px; padding: 5px 12px; font-size: 13.5px; background: var(--card); cursor: pointer; }
+/* challenge games (shared kit) */
+.status .pf-mark { margin-left: 6px; vertical-align: middle; }

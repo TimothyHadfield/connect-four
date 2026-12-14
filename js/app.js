@@ -15,7 +15,7 @@ import { initTable, showTable } from "./table.js";
 import { renderSettings, SIZE_LIST, RULE_LIST } from "./settings.js";
 import { seatHTML, discsLeft, discsEach, liftOff } from "./seats.js";
 import "./profile.js";
-import { C4_LEVELS, C4_ACHIEVEMENTS, dailyOpening, profileResult, quitResult, seedFromHistory } from "./profile-c4.js";
+import { C4_LEVELS, C4_ACHIEVEMENTS, C4_LOG, c4Details, dailyOpening, profileResult, quitResult, seedFromHistory } from "./profile-c4.js";
 import { rules as tutRules, steps as tutSteps } from "./tutorial.js";
 
 const COLOR = ["Red", "Yellow"];
@@ -102,7 +102,7 @@ FX.onChange(() => settingsChanged("fx"));
 
 /* ------------------------------------------------- player profile (My stats) */
 Profile.init({
-  game: "connect-four", levels: C4_LEVELS, achievements: C4_ACHIEVEMENTS, name: S.name,
+  game: "connect-four", levels: C4_LEVELS, achievements: C4_ACHIEVEMENTS, name: S.name, log: C4_LOG,
   modes: { help: { name: "Computer, with help" }, friends: { name: "2 players" }, online: { name: "Online" } },
   daily: { title: "Daily game", onPlay: () => startDaily() },
   onChange: (what) => { if (what === "me" || what === "import") { if (Profile.name && Profile.name !== S.name) { S.name = Profile.name; save(); } paintMe(); } },
@@ -116,11 +116,12 @@ $("#bMe").onclick = () => Profile.openPanel();
 async function startDaily() {
   if (dailyOn()) { goTab("play"); toast("Your Daily game is on the table"); return; }
   if (Profile.daily.played()) { Profile.openPanel({ tab: "daily" }); return; }
-  if (P.mode === "online") { abandonDaily(); if (online) await online.leave(); $("#ponline").hidden = true; $("#pstage").hidden = false; }
+  if (!(await Profile.confirmQuit(P.mode === "online" ? "online" : "g"))) return;
+  if (P.mode === "online") { abandonDaily(); if (online) await online.leave(); Profile.abandon("online"); $("#ponline").hidden = true; $("#pstage").hidden = false; }
   abandonDaily(); // a game vs the computer you'd started counts as a loss
   const day = Profile.daily.date();
   const moves = dailyOpening(Profile.daily.rng(day));
-  newLocalGame("computer", { level: "strong", daily: true, dailyDate: day, resume: {
+  newLocalGame("computer", { level: "strong", daily: true, dailyDate: day, fresh: true, resume: {
     id: Date.now(), options: { size: "7x6", popout: false, first: 0, level: "strong" }, names: [S.name || "You", "Computer"], moves } });
   toast("Daily game: today's opening vs Strong");
 }
@@ -130,7 +131,7 @@ function dailyOn() { return P.daily && P.mode === "computer" && !!(P.snap && P.s
  *  Any other game vs the computer left after your first disc counts as a loss too (not a guided game). */
 function abandonDaily() {
   if (dailyOn()) {
-    Profile.recordResult({ mode: "computer", level: "strong", won: false, daily: true, date: P.dailyDate });
+    Profile.recordResult({ mode: "computer", level: "strong", won: false, daily: true, date: P.dailyDate, log: { abort: true, ...c4Details(P.snap.pub, P.human) } });
     P.daily = false;
     toast("Daily game left: counted as a loss");
     return;
@@ -138,13 +139,24 @@ function abandonDaily() {
   const res = quitPending();
   if (!res) return;
   P.counted = P.gameId;
-  Profile.recordResult(res);
+  Profile.recordResult({ ...res, log: { abort: true, ...c4Details(P.snap.pub, P.human) } });
   const k = recKey(P.level, P.snap.pub);
   const r = S.record[k] || { w: 0, d: 0, l: 0 };
   r.l++; S.record[k] = r; save();
   toast("Game left: counted as a loss");
 }
 /** The loss that leaving the game on the table now would record (null: leaving is free). */
+/** A challenge game: no hints, undo or chips (the Daily has the same rule). */
+const strict = () => P.daily || (P.mode !== "online" && Profile.isChallenge());
+const challengeOpen = () => { const g = Profile.openGame(); return !!(g && g.c); };
+/** The local game on the table, for the log. Called again after a reload it carries on the same record. */
+function logStart(fresh) {
+  if (P.guided) { Profile.settle(false); return; }   // the guided game is never counted
+  const o = P.options, comp = P.mode === "computer";
+  Profile.begin({ key: P.gameId, mode: P.mode, level: comp ? P.level : null, players: 2, seat: comp ? ((o.first || 0) === P.human ? 1 : 2) : null, opp: comp ? [P.level] : null,
+    variant: variantName(o), daily: P.daily, challenge: fresh && P.mode === "computer" ? undefined : false });
+}
+function variantName(o) { const v = variantOf(o); return (o.five ? "9 × 6" : String(o.size || "7x6").replace("x", " × ")) + (v ? ", " + VARIANT_NAMES[v] : ""); }
 function quitPending() {
   if (P.mode !== "computer" || P.daily || P.counted === P.gameId || !P.snap || !P.snap.pub) return null;
   return quitResult({ mode: "computer", level: P.level, pub: P.snap.pub, you: P.human, helped: P.helped, guided: P.guided });
@@ -199,6 +211,7 @@ export function newLocalGame(mode = P.mode, opts = {}) {
     first = S.nextStart === 1 ? 1 : 0;
   }
   P.options = resume ? { ...resume.options, level: P.level } : { ...curOptions(), first };
+  logStart(!!opts.fresh);
   let names = mode === "computer" ? [S.name || "You", "Computer"] : ["Red", "Yellow"];
   if (mode === "computer" && P.human === 1) names.reverse();
   if (resume && resume.names && resume.names.every((n) => n)) names = resume.names;
@@ -222,7 +235,7 @@ export function newLocalGame(mode = P.mode, opts = {}) {
 /** Keeps the unfinished local game in storage so a reload brings it back. */
 function saveCurrent(pub) {
   if (P.mode === "online") return;
-  const cur = pub && !pub.result && pub.moves.length
+  const cur = pub && !pub.result && (pub.moves.length || challengeOpen())
     ? { mode: P.mode, id: P.gameId, level: P.level, options: { size: pub.size, popout: pub.popout, ...vFlags(pub), first: pub.first, level: P.level }, names: P.snap.seats.map((x) => x.name), moves: pub.moves, ...(P.daily ? { daily: P.dailyDate } : {}), ...(P.helped ? { helped: true } : {}), ...(P.guided ? { guided: true } : {}) }
     : null;
   if (JSON.stringify(cur) === JSON.stringify(S.current)) return;
@@ -325,6 +338,7 @@ function render(snap, { animate = true } = {}) {
   const last = lastCell(pub);
   board.last(pub.result ? -1 : last);
   board.popMarks(P.popMode ? popCols(pub) : P.pwMode === "b" ? popCols(pub, true) : null);
+  if (P.mode === "online" && !pub.result && snap.mySeat >= 0) Profile.begin({ slot: "online", key: snap.code, mode: "online", players: 2, seat: (pub.first || 0) === snap.mySeat ? 1 : 2, variant: variantName(pub) });
   renderPlayers(snap);
   renderStatus(snap);
   renderActions(snap);
@@ -413,11 +427,12 @@ function renderStatus(snap) {
   if (pub.result) {
     el.classList.add("over");
     const w = pub.result.winner;
-    if (w < 0) { el.textContent = pub.result.why === "repeat" ? "Draw: same position 3 times" : pub.result.why === "called" ? "Draw called" : "Draw: the board is full"; return; }
+    if (w < 0) { setTimeout(mark); el.textContent = pub.result.why === "repeat" ? "Draw: same position 3 times" : pub.result.why === "called" ? "Draw called" : "Draw: the board is full"; return; }
     const name = snap.seats[w] ? snap.seats[w].name : COLOR[w];
     if (P.mode === "computer") { el.classList.add(w === P.human ? "win" : "loss"); el.innerHTML = w === P.human ? "You win!" : "The computer wins"; }
     else if (P.mode === "online") { el.classList.add(w === snap.mySeat ? "win" : "loss"); el.innerHTML = `${discIcon(disc(w))} ${esc(name)} wins`; }
     else el.innerHTML = `${discIcon(disc(w))} ${esc(name)} wins!`;
+    mark();
     return;
   }
   const t = pub.turn;
@@ -426,14 +441,16 @@ function renderStatus(snap) {
   else if (P.mode === "computer") el.innerHTML = (t === P.human ? `${discIcon(disc(t))} Your turn${pickMsg}` : `<span class="thinking">Computer is thinking</span>`) + (P.daily ? " · Daily" : "");
   else if (P.mode === "online") el.innerHTML = snap.myTurn ? `${discIcon(disc(t))} Your turn${pickMsg}` : `${discIcon(disc(t))} <span class="thinking">${esc(snap.seats[t].name)} is playing</span>${snap.hostAway ? " · host offline" : ""}`;
   else el.innerHTML = `${discIcon(disc(t))} ${esc(snap.seats[t].name)}'s turn${pickMsg}`;
+  mark();
+  function mark() { const h = Profile.markHTML(P.mode === "online" ? "online" : "g"); if (h && !el.querySelector(".pf-mark")) el.insertAdjacentHTML("beforeend", " " + h); }
 }
 
 function renderActions(snap) {
   const pub = snap.pub;
   const online = P.mode === "online";
-  $("#bUndo").hidden = online || P.daily;
+  $("#bUndo").hidden = online || strict();
   $("#bLeave").hidden = !online;
-  $("#bHint").hidden = P.daily;
+  $("#bHint").hidden = strict();
   $("#bUndo").disabled = !pub.moves.length || (P.mode === "computer" && !pub.moves.some((m) => m.s === P.human));
   const canPop = pub.popout && !pub.result && isMyTurn() && popCols(pub).length > 0;
   $("#bPop").hidden = !pub.popout;
@@ -452,7 +469,7 @@ function renderActions(snap) {
 }
 
 $("#bHint").onclick = () => {
-  P.hint = true; P.helped = true;
+  P.hint = true; P.helped = true; Profile.used("hint");
   const known = P.pop || (P.cols && P.cols.every((x) => !x || (x.cat !== null && x.cat !== undefined)));
   if (!known) { P.hintShown = -1; if (!P.cols && !P.pop) refreshAnalysis(true); toast("Thinking…", 900); return; }
   showHint();
@@ -480,7 +497,7 @@ function showHint(quiet = false) {
 }
 $("#bUndo").onclick = () => {
   const pub = P.snap.pub;
-  P.helped = true;
+  P.helped = true; Profile.used("undo");
   let moves = pub.moves.slice();
   if (P.mode === "computer") {
     // back to your previous turn
@@ -536,7 +553,7 @@ function maybeBot(snap, animMs) {
 function refreshAnalysis(force = false) {
   const s = P.snap;
   if (!s || !s.pub || s.pub.result || curTab !== "play") return;
-  if (!isMyTurn() || P.daily) { analyst.cancel(); return; }
+  if (!isMyTurn() || strict()) { analyst.cancel(); return; }
   if (!S.showSolver && !force && !P.hint && !P.guided) return;
   const pub = s.pub;
   const gen = P.gen, moves = pub.moves.length;
@@ -554,7 +571,7 @@ function refreshAnalysis(force = false) {
 }
 function drawChips() {
   const pub = P.snap.pub;
-  P.helped = true; // the solver's answers were on screen during this game
+  P.helped = true; Profile.used("chips"); // the solver's answers were on screen during this game
   if (P.pop) {
     const { chips, best } = popChips(P.pop, pub.W);
     board.setChips(chips);
@@ -605,6 +622,8 @@ function onFinished(snap) {
   if ((firstTime && P.mode !== "online" && !P.guided) || (P.mode === "online" && !onlineSeen)) {
     const you = P.mode === "computer" ? P.human : P.mode === "online" ? snap.mySeat : -1;
     const res = profileResult({ mode: P.mode, level: P.level, pub, you, daily: P.daily, helped: P.helped && !P.daily });
+    res.log = you >= 0 ? c4Details(pub, you) : { players: 2, rounds: pub.moves.length };
+    if (P.mode === "online") res.log.slot = "online";
     elo = Profile.recordResult(P.daily ? { ...res, date: P.dailyDate } : res).elo;
     // your plate shows the new Elo (just the caption: the score count-up keeps running)
     const sm = P.mode === "computer" && $$("#pl .pl")[P.human] && $$("#pl .pl")[P.human].querySelector(".nm small");
@@ -629,7 +648,7 @@ function onFinished(snap) {
   const again = P.mode !== "online" && !P.guided && !P.daily;
   $("#pverdict").innerHTML = `${again ? `<button class="btn small primary" id="bAgain">Play again</button> ` : ""}<button class="btn small" id="bReview">Review this game</button>${eloTxt}`;
   $("#bReview").onclick = () => { studyGame(S.history[0]); goTab("study"); };
-  if (again) $("#bAgain").onclick = () => newLocalGame(P.mode, { level: P.level });
+  if (again) $("#bAgain").onclick = () => newLocalGame(P.mode, { level: P.level, fresh: true });
 }
 
 /** true if this finished online game (room code + moves) was already counted on this device. */
@@ -688,6 +707,7 @@ export function newGameSheet() {
       <div class="field"><span class="label">Rules ${q("variants")}</span>
         <div class="seg" id="ngRule">${RULE_LIST.map(([k, t]) => `<button data-k="${k}" class="${rule === k ? "on" : ""}">${t}</button>`).join("")}</div></div>
       ${dailyOn() ? `<div style="font-size:13.5px;color:var(--warm)">Your Daily game will count as a loss.</div>` : quitPending() ? `<div style="font-size:13.5px;color:var(--warm)">The game on the table will count as a loss.</div>` : ""}`}
+      ${mode === "computer" || (mode === "daily" && !dailyOn() && !Profile.daily.played()) ? Profile.challengeHTML() : ""}
       <div class="row end"><button class="btn" data-x>Cancel</button><button class="btn primary" data-go ${mode === "daily" && Profile.daily.played() && !dailyOn() ? "disabled" : ""}>${mode === "online" ? "Continue" : mode === "daily" && dailyOn() ? "Back to it" : "Start"}</button></div>`;
     el.querySelectorAll("#ngMode button").forEach((b) => (b.onclick = () => { mode = b.dataset.k; draw(el); }));
     el.querySelectorAll("#ngLevel button").forEach((b) => (b.onclick = () => { level = b.dataset.k; draw(el); }));
@@ -695,13 +715,14 @@ export function newGameSheet() {
     el.querySelectorAll("#ngSize button").forEach((b) => (b.onclick = () => { size = b.dataset.k; draw(el); }));
     el.querySelectorAll("#ngRule button").forEach((b) => (b.onclick = () => { rule = b.dataset.k; draw(el); }));
     el.querySelector("[data-x]").onclick = closeSheet;
-    el.querySelector("[data-go]").onclick = () => {
+    el.querySelector("[data-go]").onclick = async () => {
+      if (mode !== "daily" && !(await Profile.confirmQuit())) return;
       closeSheet();
       if (mode !== "daily") { S.size = size; S.popout = rule === "popout"; S.five = rule === "five"; S.power = rule === "power"; save(); }
       if (mode === "online") { openOnline(); return; }
       if (mode === "daily") { startDaily(); return; }
       S.level = level; S.starts = starts; save();
-      newLocalGame(mode, { level, starts });
+      newLocalGame(mode, { level, starts, fresh: true });
     };
   };
   sheet("", draw);
@@ -726,6 +747,7 @@ async function loadMainThreadSolver(W, H) {
 }
 function openOnline() {
   abandonDaily();
+  Profile.abandon(); S.current = null; save(); // the local game is over: a reload must not bring it back
   P.gen++;
   if (P.room && P.mode !== "online" && P.room.close) P.room.close();
   P.mode = "online";
@@ -735,6 +757,7 @@ function openOnline() {
   renderOnline({ status: "none" });
 }
 function renderOnline(snap) {
+  if (snap.status === "closed") Profile.cancel("online"); // the host closed it: not your loss
   if (window.COACH) COACH.closeOffer(); // the first-visit card must not cover the online form or the room code
   $("#pstage").hidden = true;
   const box = $("#ponline");
@@ -764,6 +787,7 @@ function renderOnline(snap) {
     <h2>Play online ${q("online")}</h2>
     <input type="text" id="oName" maxlength="20" placeholder="Your name" autocomplete="nickname" value="${esc(S.name)}">
     <button class="btn primary" id="oCreate">Create room</button>
+    ${waiting ? "" : Profile.challengeHTML()}
     <div class="row"><input type="text" id="oCode" placeholder="Room code" autocapitalize="characters" style="text-transform:uppercase"><button class="btn" id="oJoin">Join</button></div>
     <div class="muted" style="font-size:13.5px;min-height:18px" id="oMsg">${waiting ? "Waiting for the host to let you in…" : st === "closed" ? "The room was closed." : ""}</div>
     <button class="btn" id="oBack">Back to the computer</button></div>`;
@@ -788,7 +812,9 @@ function renderOnline(snap) {
   $("#oBack").onclick = () => leaveOnline(false, true);
 }
 async function leaveOnline(newRoom, toComputer) {
+  if (!(await Profile.confirmQuit("online"))) return;
   if (online) await online.leave();
+  Profile.abandon("online"); // nothing open any more = nothing happens
   if (newRoom) { openOnline(); return; }
   P.mode = "computer";
   $("#ponline").hidden = true; $("#pstage").hidden = false;
@@ -809,6 +835,8 @@ else newLocalGame("computer");
 goTab(startTab, false);
 getOnline().resume().then((back) => {
   P.resuming = false;
+  let roomKept = false; try { roomKept = !!localStorage.getItem("online.connect-four"); } catch (e) {}
+  Profile.settle(roomKept, "online");
   if (!back) { if (hadRoom && P.snap && P.snap.pub) render(P.snap, { animate: false }); return; }
   P.gen++;
   if (P.room && P.room.close && P.mode !== "online") P.room.close();
@@ -823,7 +851,7 @@ function openRules() { if (window.COACH) { closeSheet(); COACH.rules(tutRules())
 /** The guided first game: you (Red, first) against Beginner on 7 × 6, chips on, never counted. */
 function startGuided(confirmed = false) {
   if (!window.COACH || !tour) return;
-  if (!confirmed && (dailyOn() || quitPending())) {
+  if (!confirmed && (dailyOn() || quitPending() || challengeOpen())) {
     sheet(`<h3>Guided game</h3><p style="margin:0">${dailyOn() ? "Your Daily game" : "The game on the table"} will count as a loss.</p>
       <div class="row end"><button class="btn" data-x>Cancel</button><button class="btn primary" data-go>Start</button></div>`, (el) => {
       el.querySelector("[data-x]").onclick = closeSheet;
@@ -902,7 +930,7 @@ function settingsChanged(what) {
   board.anim = boardAnim(S.anim);
   if (what === "board" && P.mode !== "online") {
     // a game that would count as a loss (or today's Daily) stays on the table; the new board comes with the next game
-    if (dailyOn() || quitPending()) toast("The new board starts with your next game");
+    if (dailyOn() || quitPending() || challengeOpen()) toast("The new board starts with your next game");
     else newLocalGame(P.mode === "friends" ? "friends" : "computer");
   }
   if (what === "solver" && P.snap && P.snap.pub && !P.snap.pub.result) { if (!S.showSolver) { board.setChips(null); $("#pverdict").textContent = ""; analyst.cancel(); } else refreshAnalysis(); }
