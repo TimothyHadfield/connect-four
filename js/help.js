@@ -11,9 +11,9 @@ export const HELP = {
     <p>Instead the computer looks 5 moves ahead. <b>Win in N</b> / <b>Lose in N</b> means it found a forced result inside that window. Other chips are a score: plus is good for you, minus is bad.</p>`],
   levels: ["How strong is each level?", `<p>Each level played thousands of games against the others (and against random play). The win rates below are measured, not guessed.</p><p><b>Perfect</b> solves the position exactly on 7 × 6, 6 × 5, 8 × 7 and 5 × 4 when it can in time; on 9 × 7 (unsolved) and in Pop Out it looks ahead instead, so there it can be beaten.</p>${strengthTable()}`],
   online: ["Online play", `
-    <p>One player makes a room and reads out the 5-letter code; the other types it in. Moves show up on both phones within a second.</p>
+    <p>One player makes a room and reads out the 2-digit code; the other types it in or taps Find players. Moves show up on both phones within a second.</p>
     <p>If someone drops out, reloading the page puts them back in their seat. It's free: no account, nothing to install.</p>`],
-  roomcode: ["Room code", `<p>Friends type this code on their own phone to join. Rooms can't be found any other way, and they're deleted when the host closes them or after two days.</p>`],
+  roomcode: ["Room code", `<p>Friends type this code on their own phone to join, or tap Find players while the room waits. Rooms are deleted when the host closes them or after two days.</p>`],
   tablemode: ["Entering a real board", `
     <p>Pick a colour, then tap a column to drop that colour in. Do the columns bottom to top, like the real board.</p>
     <p>The app works out whose turn it is from the number of discs and who started.</p>`],

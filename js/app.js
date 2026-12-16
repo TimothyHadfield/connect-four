@@ -2,7 +2,7 @@
 import "./fx.js";
 import { defineSounds, react, refuse, release, scoreBump, boardAnim } from "./sfx.js";
 import { game, SIZES, setBot, sizeOf, variantOf, VARIANT_NAMES, POWER_NAMES, actOf } from "./game.js";
-import { createLocal, createOnline } from "./online.js?v=a3d0418b";
+import { createLocal, createOnline, findPlayers } from "./online.js?v=9e5f984d";
 import { Board } from "./board.js";
 import { Analyst, BotClient, chipsFor, bestLine, popChips, colList } from "./analysis.js";
 import { LEVELS, LEVEL_NAMES, botMove, useFast, useBook } from "./ai.js";
@@ -811,6 +811,8 @@ function renderOnline(snap) {
   };
   $("#oBack").onclick = () => leaveOnline(false, true);
 }
+// "Find players" (shared online.js): lists waiting rooms; a tap types the code and presses Join.
+findPlayers({ online: () => getOnline(), code: "#oCode", join: "#oJoin", create: "#oCreate" });
 async function leaveOnline(newRoom, toComputer) {
   if (!(await Profile.confirmQuit("online"))) return;
   if (online) await online.leave();
