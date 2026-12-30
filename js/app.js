@@ -2,7 +2,7 @@
 import "./fx.js";
 import { defineSounds, react, refuse, release, scoreBump, boardAnim } from "./sfx.js";
 import { game, SIZES, setBot, sizeOf, variantOf, VARIANT_NAMES, POWER_NAMES, actOf } from "./game.js";
-import { createLocal, createOnline, findPlayers, readInvite, shareInvite } from "./online.js?v=f6b7aa0c";
+import { createLocal, createOnline, findPlayers, readInvite, shareInvite } from "./online.js?v=7fa634ee";
 import { Board } from "./board.js";
 import { Analyst, BotClient, chipsFor, bestLine, popChips, colList } from "./analysis.js";
 import { LEVELS, LEVEL_NAMES, botMove, useFast, useBook } from "./ai.js";
