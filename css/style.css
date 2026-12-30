@@ -137,6 +137,7 @@ input[type=text] { background: var(--bg-soft); border: 1px solid var(--line); co
   .tabletop .status { height: auto; min-height: 24px; flex-wrap: wrap; }
   /* fixed room for four lines, so the seat under it never moves */
   .tabletop .verdict { height: 76px; }
+  .tabletop .verdict:has(#pmatch) { display: block; }
   .tabletop .pl { flex-direction: column-reverse; height: auto; gap: 4px; }
   .tabletop .pl .plate { max-width: 100%; height: 34px; }
   .tabletop .pl .pile { height: auto; max-width: 100%; }
@@ -212,6 +213,10 @@ input[type=text] { background: var(--bg-soft); border: 1px solid var(--line); co
 /* fixed height (two lines, or the Review button) so the board never moves when it changes */
 .verdict { flex: none; font-size: 13.5px; line-height: 19px; color: var(--muted); text-align: center; height: 38px; overflow: hidden; }
 .verdict b { color: var(--text); }
+/* the end of a game against a friend: the line stays beside Review and wraps there, so a long name isn't cut off */
+.verdict:has(#pmatch) { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.verdict:has(#pmatch) .btn { flex: none; }
+#pmatch { min-width: 0; text-wrap: balance; overflow-wrap: anywhere; }
 
 /* ---------------------------------------------------------------- sheets */
 #overlay { position: fixed; inset: 0; background: rgba(5,7,12,.6); display: none; z-index: 20; align-items: flex-end; justify-content: center; }
