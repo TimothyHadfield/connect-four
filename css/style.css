@@ -67,7 +67,9 @@ nav.tabs .brand { display: none; }
 .btn:active:not(:disabled) { transform: scale(.97); }
 .btn:disabled { opacity: .38; cursor: default; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #0d1424; }
+.btn.primary:hover:not(:disabled) { background: #86b7ff; } /* .btn:hover above would put the dark fill under the dark text */
 .btn.warm { background: var(--warm); border-color: var(--warm); color: #231703; }
+.btn.warm:hover:not(:disabled) { background: #f5c273; }
 .btn.on { background: rgba(240,179,84,.16); border-color: var(--warm); color: var(--warm); }
 .btn.small { min-height: 36px; padding: 5px 10px; font-size: 13.5px; border-radius: 8px; }
 .btn svg { width: 18px; height: 18px; flex: none; }
