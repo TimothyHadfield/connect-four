@@ -2,7 +2,7 @@
 import "./fx.js";
 import { defineSounds, react, refuse, release, scoreBump, boardAnim } from "./sfx.js";
 import { game, SIZES, setBot, sizeOf, variantOf, VARIANT_NAMES, POWER_NAMES, actOf } from "./game.js";
-import { createLocal, createOnline, findPlayers, readInvite, shareInvite } from "./online.js?v=a77165e1";
+import { createLocal, createOnline, findPlayers, readInvite, shareInvite } from "./online.js?v=f6b7aa0c";
 import { Board } from "./board.js";
 import { Analyst, BotClient, chipsFor, bestLine, popChips, colList } from "./analysis.js";
 import { LEVELS, LEVEL_NAMES, botMove, useFast, useBook } from "./ai.js";
@@ -14,7 +14,7 @@ import { initStudy, showStudy, studyGame } from "./study.js";
 import { initTable, showTable } from "./table.js";
 import { renderSettings, SIZE_LIST, RULE_LIST } from "./settings.js";
 import { seatHTML, discsLeft, discsEach, liftOff } from "./seats.js";
-import "./profile.js?v=2.4.2";
+import "./profile.js?v=2.4.3";
 import { C4_LEVELS, C4_ACHIEVEMENTS, C4_LOG, c4Details, dailyOpening, profileResult, quitResult, seedFromHistory } from "./profile-c4.js";
 import { rules as tutRules, steps as tutSteps } from "./tutorial.js";
 
