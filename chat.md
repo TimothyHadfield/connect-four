@@ -72,3 +72,8 @@
 - **Built:** choosePerfect rewrite (fixed budgets, null-window proofs via new wasm `above`, deep look-ahead `deepRoot`, hardest-for-a-person tie-break), 6×5 opening book, Pop Out popdeep.js, tests/arena.mjs + tests/baseline-ai/, tests/perfect.test.js (4 old-Perfect draw→loss positions; failed on the old pick), docs/ai-strength.md.
 - **Verified:** arena numbers in progress.md Status; npm 69/72 with only fx.test.js timing failures under 100% laptop load (4/5 clean reruns; untouched main fails the same way); headless WebKit 393 px 6×5 Perfect game, 0 errors; live BUILD 17 + book6x5.bin (80,521 bytes) served.
 - **Next:** 7×6 move book for 9–10 discs (about a day of compute) would make 7×6 exact at phone speed; strength-data.js not re-measured.
+
+## 2026-12-30 — friend ratings, slices 1 to 3 (builder, builds 22 to 24)
+- **Asked:** Tim: "proceede with your recommended picks of improvements" (play friends online, with ratings, records against each other and invites). Plan: `_profile/docs/friends-elo-plan.md`, phase 4.
+- **Built:** kit 2.2.0; online games logged by match id; Invite button in the lobby; "You 1–0 Sam" on the end line for two signed-in friends.
+- **Verified:** npm 72/72; `_online/test/invite.browsers.mjs` (old build fails) and `_online/test/match.browsers.mjs` in WebKit at 393 px, emulators only; screenshots looked at.

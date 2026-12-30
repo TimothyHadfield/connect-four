@@ -14,7 +14,7 @@ import { initStudy, showStudy, studyGame } from "./study.js";
 import { initTable, showTable } from "./table.js";
 import { renderSettings, SIZE_LIST, RULE_LIST } from "./settings.js";
 import { seatHTML, discsLeft, discsEach, liftOff } from "./seats.js";
-import "./profile.js?v=2.1.1";
+import "./profile.js?v=2.2.0";
 import { C4_LEVELS, C4_ACHIEVEMENTS, C4_LOG, c4Details, dailyOpening, profileResult, quitResult, seedFromHistory } from "./profile-c4.js";
 import { rules as tutRules, steps as tutSteps } from "./tutorial.js";
 
@@ -105,7 +105,7 @@ Profile.init({
   game: "connect-four", levels: C4_LEVELS, achievements: C4_ACHIEVEMENTS, name: S.name, log: C4_LOG,
   modes: { help: { name: "Computer, with help" }, friends: { name: "2 players" }, online: { name: "Online" } },
   daily: { title: "Daily game", onPlay: () => startDaily() },
-  onChange: (what) => { if (what === "me" || what === "import") { if (Profile.name && Profile.name !== S.name) { S.name = Profile.name; save(); } paintMe(); } },
+  onChange: (what) => { if (what === "match") { paintMatch(); return; } if (what === "me" || what === "import") { if (Profile.name && Profile.name !== S.name) { S.name = Profile.name; save(); } paintMe(); } },
 });
 seedFromHistory(Profile, S.history);
 function paintMe() { $("#bMe").innerHTML = `${Profile.avatarSVG(Profile.avatar, 28)}<span>My stats</span>`; }
@@ -340,6 +340,7 @@ function render(snap, { animate = true } = {}) {
   board.popMarks(P.popMode ? popCols(pub) : P.pwMode === "b" ? popCols(pub, true) : null);
   // matchId, not the room code: codes 10-99 come back, and a second game on one would not be counted
   if (P.mode === "online" && !pub.result && snap.mySeat >= 0 && snap.matchId) Profile.begin({ slot: "online", key: snap.matchId, mode: "online", players: 2, seat: (pub.first || 0) === snap.mySeat ? 1 : 2, variant: variantName(pub) });
+  friendMatch(snap);
   renderPlayers(snap);
   renderStatus(snap);
   renderActions(snap);
@@ -351,7 +352,7 @@ function render(snap, { animate = true } = {}) {
   });
   board.setChips(null);
   P.cols = null; P.pop = null;
-  $("#pverdict").textContent = "";
+  if (!(pub.result && P.saved)) $("#pverdict").textContent = ""; // the end line stays when the other player leaves
   if (P.mode !== "online") saveCurrent(pub);
   if (pub.result) onFinished(snap);
   else {
@@ -367,6 +368,21 @@ function render(snap, { animate = true } = {}) {
     const near = nearSeat(snap);
     if (!m.w || m.w === "a") liftOff($$("#pl .pl")[m.s], disc(m.s), leftOf(pub, disc(m.s)), totalOf(pub), "c4:" + m.s, m.s === near ? "up" : "down");
   }
+}
+
+/** An online game between two people: signed-in friends keep a head-to-head record (Profile.match, shared kit).
+ *  Both pages say how it ended; it counts when they agree. A computer in a seat = no result from this page. */
+function friendMatch(snap) {
+  const pub = snap.pub;
+  if (P.mode !== "online" || !snap.matchId || snap.mySeat < 0 || !snap.seats.every((x) => x.kind === "human")) return;
+  P.friend = snap.seats[1 - snap.mySeat].name;
+  Profile.match.open({ id: snap.matchId, seat: snap.mySeat, v: variantName(pub), std: false, early: !pub.result && pub.moves.length < 5 });
+  if (pub.result) Profile.match.finish(snap.matchId, pub.result.winner < 0 ? "d" : pub.result.winner === snap.mySeat ? "w" : "l");
+}
+/** "You 1–0 Sam" / "Waiting for Sam" next to Review, once the game is over. */
+function paintMatch() {
+  const el = $("#pmatch");
+  if (el) el.textContent = Profile.match.line(P.friend || "");
 }
 
 /** The seat at the near edge of the table (yours). */
@@ -647,7 +663,8 @@ function onFinished(snap) {
   const eloTxt = elo ? ` <span class="elo-ch" style="color:var(--${elo.change >= 0 ? "good" : "bad"})">Elo ${elo.change >= 0 ? "+" : "−"}${Math.abs(elo.change)}</span>` : "";
   // one tap to play the same setup again (vs the computer or a friend; online has its own New room)
   const again = P.mode !== "online" && !P.guided && !P.daily;
-  $("#pverdict").innerHTML = `${again ? `<button class="btn small primary" id="bAgain">Play again</button> ` : ""}<button class="btn small" id="bReview">Review this game</button>${eloTxt}`;
+  $("#pverdict").innerHTML = `${again ? `<button class="btn small primary" id="bAgain">Play again</button> ` : ""}<button class="btn small" id="bReview">Review this game</button>${eloTxt}${P.mode === "online" ? ` <span id="pmatch"></span>` : ""}`;
+  paintMatch();
   $("#bReview").onclick = () => { studyGame(S.history[0]); goTab("study"); };
   if (again) $("#bAgain").onclick = () => newLocalGame(P.mode, { level: P.level, fresh: true });
 }
@@ -748,7 +765,7 @@ async function loadMainThreadSolver(W, H) {
   } catch (e) { /* computer falls back to look-ahead */ }
 }
 function openOnline() {
-  abandonDaily();
+  abandonDaily(); Profile.match.close();
   Profile.abandon(); S.current = null; save(); // the local game is over: a reload must not bring it back
   P.gen++;
   if (P.room && P.mode !== "online" && P.room.close) P.room.close();
