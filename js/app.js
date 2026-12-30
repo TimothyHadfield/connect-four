@@ -14,7 +14,7 @@ import { initStudy, showStudy, studyGame } from "./study.js";
 import { initTable, showTable } from "./table.js";
 import { renderSettings, SIZE_LIST, RULE_LIST } from "./settings.js";
 import { seatHTML, discsLeft, discsEach, liftOff } from "./seats.js";
-import "./profile.js?v=2.4.0";
+import "./profile.js?v=2.4.2";
 import { C4_LEVELS, C4_ACHIEVEMENTS, C4_LOG, c4Details, dailyOpening, profileResult, quitResult, seedFromHistory } from "./profile-c4.js";
 import { rules as tutRules, steps as tutSteps } from "./tutorial.js";
 
