@@ -38,22 +38,30 @@ export function toast(msg, ms = 2200) {
   toastTimer = setTimeout(() => t.classList.remove("show"), ms);
 }
 
+// The phone's Back closes an open sheet (Profile.backStep, shared kit): one step for the sheet, one more for a "?"
+// opened inside it. Without the step, Back on the first screen left the site.
+const backs = [];
+const backStep = (close) => { const p = window.Profile; backs.push(p && p.backStep ? p.backStep(close) : () => {}); };
+
 export function sheet(html, bind) {
   const o = $("#overlay");
+  if (!backs.length) backStep(closeSheet);
   o.innerHTML = `<div class="sheet" role="dialog">${html}</div>`;
   o.classList.add("show");
   o.onclick = (e) => { if (e.target === o) closeSheet(); };
   if (bind) bind(o.firstElementChild);
 }
-export function closeSheet() { const o = $("#overlay"); o.classList.remove("show"); o.innerHTML = ""; }
+export function closeSheet() { const o = $("#overlay"); o.classList.remove("show"); o.innerHTML = ""; for (const done of backs.splice(0)) done(); }
 
 export function help(title, body) {
   // a "?" inside an open sheet: OK goes back to that sheet (with its choices), not to nothing
   const o = $("#overlay");
   const under = o.classList.contains("show") ? o.firstElementChild : null;
   if (under) under.remove();
+  const back = () => { o.innerHTML = ""; o.appendChild(under); backs.pop()(); };
+  if (under) backStep(back);
   sheet(`<h3>${esc(title)}</h3><div class="muted" style="display:flex;flex-direction:column;gap:8px">${body}</div><div class="row end"><button class="btn primary" data-close>OK</button></div>`,
-    (el) => { el.querySelector("[data-close]").onclick = () => { if (under) { o.innerHTML = ""; o.appendChild(under); } else closeSheet(); }; });
+    (el) => { el.querySelector("[data-close]").onclick = () => { if (under) back(); else closeSheet(); }; });
 }
 export const q = (key) => `<button class="q" data-help="${key}" aria-label="Why?">?</button>`;
 

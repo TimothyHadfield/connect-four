@@ -2,7 +2,7 @@
 import "./fx.js";
 import { defineSounds, react, refuse, release, scoreBump, boardAnim } from "./sfx.js";
 import { game, SIZES, setBot, sizeOf, variantOf, VARIANT_NAMES, POWER_NAMES, actOf } from "./game.js";
-import { createLocal, createOnline, findPlayers, readInvite, shareInvite } from "./online.js?v=c3c49b24";
+import { createLocal, createOnline, findPlayers, readInvite, shareInvite } from "./online.js?v=a77165e1";
 import { Board } from "./board.js";
 import { Analyst, BotClient, chipsFor, bestLine, popChips, colList } from "./analysis.js";
 import { LEVELS, LEVEL_NAMES, botMove, useFast, useBook } from "./ai.js";
@@ -116,7 +116,7 @@ $("#bMe").onclick = () => Profile.openPanel();
 async function startDaily() {
   if (dailyOn()) { goTab("play"); toast("Your Daily game is on the table"); return; }
   if (Profile.daily.played()) { Profile.openPanel({ tab: "daily" }); return; }
-  if (!(await Profile.confirmQuit(P.mode === "online" ? "online" : "g"))) return;
+  if (!(await (P.mode === "online" ? askLeave() : Profile.confirmQuit("g")))) return;
   if (P.mode === "online") { abandonDaily(); if (online) await online.leave(); Profile.abandon("online"); $("#ponline").hidden = true; $("#pstage").hidden = false; }
   abandonDaily(); // a game vs the computer you'd started counts as a loss
   const day = Profile.daily.date();
@@ -882,9 +882,23 @@ async function acceptInvite(inv, confirmed = false) {
   if (S.name) $("#oJoin").click();
   else { $("#oMsg").textContent = "Type your name, then tap Join."; $("#oName").focus({ preventScroll: true }); }
 }
+/** Leaving a game that is still going: "Leave this room?" (the other games' words). Resolves true at once when there
+ *  is nothing to lose, or when the kit's own box asks (a rated or challenge game): never two boxes. */
+function askLeave() {
+  const s = P.lastOnline;
+  if (!s || s.status !== "playing" || !s.pub || s.pub.result || Profile.match.leaving() || Profile.isChallenge("online")) return Profile.confirmQuit("online");
+  return new Promise((done) => {
+    sheet(`<h3>Leave this room?</h3><p style="margin:0">A computer takes your seat.</p>
+      <div class="row end"><button class="btn" data-x>Cancel</button><button class="btn primary" data-go>Leave</button></div>`, (el) => {
+      el.querySelector("[data-x]").onclick = closeSheet;
+      el.querySelector("[data-go]").onclick = () => { closeSheet(); Profile.confirmQuit("online").then(done); };
+    });
+  });
+}
 async function leaveOnline(newRoom, toComputer) {
-  if (!(await Profile.confirmQuit("online"))) return;
+  if (!(await askLeave())) return;
   if (online) await online.leave();
+  P.room = null; // the room is left: the next local game must not try to close it ("Only the host can do that.")
   Profile.abandon("online"); // nothing open any more = nothing happens
   Profile.match.close();
   if (newRoom) { openOnline(); return; }
@@ -921,11 +935,11 @@ getOnline().resume().then((back) => {
   .then(() => { if (invite) acceptInvite(invite); });
 
 /* ---------------------------------------------- rules + guided first game */
-function openRules() { if (window.COACH) { closeSheet(); COACH.rules(tutRules()); } }
+function openRules() { if (window.COACH) { closeSheet(); COACH.rules({ ...tutRules(), onClose: Profile.backStep(() => COACH.closeRules()) }); } }
 /** The guided first game: you (Red, first) against Beginner on 7 × 6, chips on, never counted. */
 async function startGuided(confirmed = false) {
   if (!window.COACH || !tour) return;
-  if (P.mode === "online" && !(await Profile.confirmQuit("online"))) return;
+  if (P.mode === "online" && !(await askLeave())) return;
   if (!confirmed && (dailyOn() || quitPending() || challengeOpen())) {
     sheet(`<h3>Guided game</h3><p style="margin:0">${dailyOn() ? "Your Daily game" : "The game on the table"} will count as a loss.</p>
       <div class="row end"><button class="btn" data-x>Cancel</button><button class="btn primary" data-go>Start</button></div>`, (el) => {
