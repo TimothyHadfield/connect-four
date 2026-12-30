@@ -14,7 +14,7 @@ import { initStudy, showStudy, studyGame } from "./study.js";
 import { initTable, showTable } from "./table.js";
 import { renderSettings, SIZE_LIST, RULE_LIST } from "./settings.js";
 import { seatHTML, discsLeft, discsEach, liftOff } from "./seats.js";
-import "./profile.js?v=2.2.0";
+import "./profile.js?v=2.4.0";
 import { C4_LEVELS, C4_ACHIEVEMENTS, C4_LOG, c4Details, dailyOpening, profileResult, quitResult, seedFromHistory } from "./profile-c4.js";
 import { rules as tutRules, steps as tutSteps } from "./tutorial.js";
 
@@ -105,7 +105,7 @@ Profile.init({
   game: "connect-four", levels: C4_LEVELS, achievements: C4_ACHIEVEMENTS, name: S.name, log: C4_LOG,
   modes: { help: { name: "Computer, with help" }, friends: { name: "2 players" }, online: { name: "Online" } },
   daily: { title: "Daily game", onPlay: () => startDaily() },
-  onChange: (what) => { if (what === "match") { paintMatch(); return; } if (what === "me" || what === "import") { if (Profile.name && Profile.name !== S.name) { S.name = Profile.name; save(); } paintMe(); } },
+  onChange: (what) => { if (what === "match") { matchChanged(); return; } if (what === "me" || what === "import") { if (Profile.name && Profile.name !== S.name) { S.name = Profile.name; save(); } paintMe(); } },
 });
 seedFromHistory(Profile, S.history);
 function paintMe() { $("#bMe").innerHTML = `${Profile.avatarSVG(Profile.avatar, 28)}<span>My stats</span>`; }
@@ -146,8 +146,8 @@ function abandonDaily() {
   toast("Game left: counted as a loss");
 }
 /** The loss that leaving the game on the table now would record (null: leaving is free). */
-/** A challenge game: no hints, undo or chips (the Daily has the same rule). */
-const strict = () => P.daily || (P.mode !== "online" && Profile.isChallenge());
+/** A challenge game: no hints, undo or chips (the Daily has the same rule, and an online game against a friend). */
+const strict = () => P.daily || (P.mode === "online" ? Profile.match.locked() : Profile.isChallenge());
 const challengeOpen = () => { const g = Profile.openGame(); return !!(g && g.c); };
 /** The local game on the table, for the log. Called again after a reload it carries on the same record. */
 function logStart(fresh) {
@@ -359,6 +359,7 @@ function render(snap, { animate = true } = {}) {
     if (P.mode === "online") P.saved = false; // a new online game: its result gets saved when it ends
     maybeBot(snap, ms);
     refreshAnalysis();
+    paintMatch();
   }
   renderSide();
   if (P.guided && window.COACH) COACH.update();
@@ -371,18 +372,39 @@ function render(snap, { animate = true } = {}) {
 }
 
 /** An online game between two people: signed-in friends keep a head-to-head record (Profile.match, shared kit).
- *  Both pages say how it ended; it counts when they agree. A computer in a seat = no result from this page. */
+ *  Both pages say how it ended; it counts when they agree. A computer in a seat = no result from this page.
+ *  Plain 7 × 6 also moves the friend rating. */
 function friendMatch(snap) {
   const pub = snap.pub;
-  if (P.mode !== "online" || !snap.matchId || snap.mySeat < 0 || !snap.seats.every((x) => x.kind === "human")) return;
-  P.friend = snap.seats[1 - snap.mySeat].name;
-  Profile.match.open({ id: snap.matchId, seat: snap.mySeat, v: variantName(pub), std: false, early: !pub.result && pub.moves.length < 5 });
-  if (pub.result) Profile.match.finish(snap.matchId, pub.result.winner < 0 ? "d" : pub.result.winner === snap.mySeat ? "w" : "l");
+  if (P.mode !== "online" || !snap.matchId || snap.mySeat < 0) return;
+  if (snap.seats.every((x) => x.kind === "human")) {
+    const v = variantName(pub), them = snap.seats[1 - snap.mySeat];
+    P.friend = them.name;
+    Profile.match.open({ id: snap.matchId, seat: snap.mySeat, v, std: v === "7 × 6", early: !pub.result && pub.moves.length < 5, away: !them.online });
+    if (pub.result) Profile.match.finish(snap.matchId, pub.result.winner < 0 ? "d" : pub.result.winner === snap.mySeat ? "w" : "l");
+  }
+  if (online) online.noTakeover(Profile.match.live()); // no computer finishes a game that counts
 }
-/** "You 1–0 Sam" / "Waiting for Sam" next to Review, once the game is over. */
+/** "You 1–0 Sam · Rating 1220 (+20)" / "Waiting for Sam": next to Review once the game is over, or alone when Sam left. */
 function paintMatch() {
-  const el = $("#pmatch");
-  if (el) el.textContent = Profile.match.line(P.friend || "");
+  const line = P.mode === "online" ? Profile.match.line(P.friend || "") : "";
+  let el = $("#pmatch");
+  if (!el && line && !$("#pstage").hidden) { $("#pverdict").innerHTML = `<span id="pmatch"></span>`; el = $("#pmatch"); }
+  if (el) el.textContent = line;
+  const msg = $("#oMsg");
+  if (msg && line && P.lastOnline && P.lastOnline.status === "closed") msg.textContent = "The room was closed. " + line;
+}
+/** The match began, ended or turned out not to be one: help goes away or comes back, the mark and the line follow. */
+function matchChanged() {
+  const s = P.snap;
+  if (P.mode !== "online" || !s) return;
+  if (online) online.noTakeover(Profile.match.live());
+  if (s.pub && !s.pub.result && !$("#pstage").hidden) {
+    renderStatus(s); renderActions(s);
+    board.setChips(null); P.cols = null; P.pop = null; $("#pverdict").textContent = "";
+    refreshAnalysis();
+  }
+  paintMatch();
 }
 
 /** The seat at the near edge of the table (yours). */
@@ -835,6 +857,7 @@ function renderOnline(snap) {
     if (inv) $("#oCode").value = "";
   };
   $("#oBack").onclick = () => leaveOnline(false, true);
+  paintMatch();
 }
 // "Find players" (shared online.js): lists waiting rooms; a tap types the code and presses Join.
 findPlayers({ online: () => getOnline(), code: "#oCode", join: "#oJoin", create: "#oCreate" });
@@ -863,6 +886,7 @@ async function leaveOnline(newRoom, toComputer) {
   if (!(await Profile.confirmQuit("online"))) return;
   if (online) await online.leave();
   Profile.abandon("online"); // nothing open any more = nothing happens
+  Profile.match.close();
   if (newRoom) { openOnline(); return; }
   P.mode = "computer";
   $("#ponline").hidden = true; $("#pstage").hidden = false;
@@ -899,8 +923,9 @@ getOnline().resume().then((back) => {
 /* ---------------------------------------------- rules + guided first game */
 function openRules() { if (window.COACH) { closeSheet(); COACH.rules(tutRules()); } }
 /** The guided first game: you (Red, first) against Beginner on 7 × 6, chips on, never counted. */
-function startGuided(confirmed = false) {
+async function startGuided(confirmed = false) {
   if (!window.COACH || !tour) return;
+  if (P.mode === "online" && !(await Profile.confirmQuit("online"))) return;
   if (!confirmed && (dailyOn() || quitPending() || challengeOpen())) {
     sheet(`<h3>Guided game</h3><p style="margin:0">${dailyOn() ? "Your Daily game" : "The game on the table"} will count as a loss.</p>
       <div class="row end"><button class="btn" data-x>Cancel</button><button class="btn primary" data-go>Start</button></div>`, (el) => {

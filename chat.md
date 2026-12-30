@@ -77,3 +77,8 @@
 - **Asked:** Tim: "proceede with your recommended picks of improvements" (play friends online, with ratings, records against each other and invites). Plan: `_profile/docs/friends-elo-plan.md`, phase 4.
 - **Built:** kit 2.2.0; online games logged by match id; Invite button in the lobby; "You 1–0 Sam" on the end line for two signed-in friends.
 - **Verified:** npm 72/72; `_online/test/invite.browsers.mjs` (old build fails) and `_online/test/match.browsers.mjs` in WebKit at 393 px, emulators only; screenshots looked at.
+
+## 2026-12-30 — friend ratings, slice 4 (builder, build 25)
+- **Built:** kit 2.4.0: the friend rating (7×6 only), the "Rated" mark, no Hint or solver chips and no computer in an away seat while such a game is on, leaving asks first and is a loss. When the friend leaves, the computer plays on as before, unrated.
+- **Found:** the news stream between browser and Firestore sometimes stalls in WebKit; the kit now sends results as plain requests and asks again a few times.
+- **Verified:** npm 72/72; `_online/test/match.browsers.mjs` (win, leave, host leaves, one-sided, disagreeing, guest, old build), emulators only; screenshots looked at.
