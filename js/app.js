@@ -2,7 +2,7 @@
 import "./fx.js";
 import { defineSounds, react, refuse, release, scoreBump, boardAnim } from "./sfx.js";
 import { game, SIZES, setBot, sizeOf, variantOf, VARIANT_NAMES, POWER_NAMES, actOf } from "./game.js";
-import { createLocal, createOnline, findPlayers } from "./online.js?v=9e5f984d";
+import { createLocal, createOnline, findPlayers, readInvite, shareInvite } from "./online.js?v=c3c49b24";
 import { Board } from "./board.js";
 import { Analyst, BotClient, chipsFor, bestLine, popChips, colList } from "./analysis.js";
 import { LEVELS, LEVEL_NAMES, botMove, useFast, useBook } from "./ai.js";
@@ -338,7 +338,8 @@ function render(snap, { animate = true } = {}) {
   const last = lastCell(pub);
   board.last(pub.result ? -1 : last);
   board.popMarks(P.popMode ? popCols(pub) : P.pwMode === "b" ? popCols(pub, true) : null);
-  if (P.mode === "online" && !pub.result && snap.mySeat >= 0) Profile.begin({ slot: "online", key: snap.code, mode: "online", players: 2, seat: (pub.first || 0) === snap.mySeat ? 1 : 2, variant: variantName(pub) });
+  // matchId, not the room code: codes 10-99 come back, and a second game on one would not be counted
+  if (P.mode === "online" && !pub.result && snap.mySeat >= 0 && snap.matchId) Profile.begin({ slot: "online", key: snap.matchId, mode: "online", players: 2, seat: (pub.first || 0) === snap.mySeat ? 1 : 2, variant: variantName(pub) });
   renderPlayers(snap);
   renderStatus(snap);
   renderActions(snap);
@@ -651,12 +652,13 @@ function onFinished(snap) {
   if (again) $("#bAgain").onclick = () => newLocalGame(P.mode, { level: P.level, fresh: true });
 }
 
-/** true if this finished online game (room code + moves) was already counted on this device. */
+/** true if this finished online game was already counted on this device. */
 function seenOnline(snap) {
-  const key = (snap.code || "") + "|" + snap.pub.moves.map((m) => (m.d ? "d" : (m.p ? "p" : "") + m.c)).join(",");
+  const old = (snap.code || "") + "|" + snap.pub.moves.map((m) => (m.d ? "d" : (m.p ? "p" : "") + m.c)).join(","); // written before build 23
+  const key = snap.matchId || old;
   let last = null;
   try { last = localStorage.getItem("c4:onlineDone"); } catch (e) { /* blocked */ }
-  if (last === key) return true;
+  if (last === key || last === old) return true;
   try { localStorage.setItem("c4:onlineDone", key); } catch (e) { /* blocked */ }
   return false;
 }
@@ -770,6 +772,7 @@ function renderOnline(snap) {
     box.innerHTML = `<div class="panel" style="display:flex;flex-direction:column;gap:10px">
       <div class="muted" style="text-align:center">Room code ${q("roomcode")}</div>
       <div class="code" id="code">${esc(snap.code)}</div>
+      <button class="btn" id="oInvite">Invite</button>
       <div id="seats">${snap.seats.map((x, i) => `<div class="seat"><span>${discIcon(disc(i))} <span class="on-dot ${x.online ? "on" : ""}"></span>${esc(x.kind === "empty" ? "Open seat" : x.name)}${i === snap.mySeat ? " (you)" : ""}${x.isHost ? " · host" : ""}</span>
         ${host && i !== snap.mySeat ? `<button class="btn small" data-seat="${i}" data-kind="${x.kind === "computer" ? "empty" : "computer"}">${x.kind === "computer" ? "Open seat" : "Computer"}</button>` : `<span class="muted">${x.kind === "computer" ? "computer" : ""}</span>`}</div>`).join("")}</div>
       <div class="muted" style="font-size:13.5px">${esc(snap.options.five ? "9 × 6" : (snap.options.size || "7x6").replace("x", " × "))}${variantLabel(snap.options)} · ${snap.options.first === 1 ? "Yellow" : "Red"} starts</div>
@@ -779,6 +782,7 @@ function renderOnline(snap) {
       const r = await online.start();
       if (!r.ok) toast(r.message);
     };
+    $("#oInvite").onclick = (e) => shareInvite(snap, "Connect Four", e.currentTarget);
     $("#oLeave").onclick = () => leaveOnline(false);
     return;
   }
@@ -806,13 +810,38 @@ function renderOnline(snap) {
     const code = $("#oCode").value.replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 5);
     if (!code) { $("#oMsg").textContent = "Type the room code first."; return; }
     $("#oMsg").textContent = "Joining…";
-    const r = await online.joinRoom(code, name());
-    if (!r.ok) $("#oMsg").textContent = r.message;
+    const inv = P.invite && P.invite.code === code ? P.invite : null;
+    P.invite = null; // one try: a code typed by hand afterwards means whatever room has it now
+    const r = await online.joinRoom(code, name(), { made: inv ? inv.made : 0 });
+    if (r.ok) return;
+    $("#oMsg").textContent = r.message;
+    if (inv) $("#oCode").value = "";
   };
   $("#oBack").onclick = () => leaveOnline(false, true);
 }
 // "Find players" (shared online.js): lists waiting rooms; a tap types the code and presses Join.
 findPlayers({ online: () => getOnline(), code: "#oCode", join: "#oJoin", create: "#oCreate" });
+/** The page was opened from a friend's invite link: into that room (or say why not). */
+async function acceptInvite(inv, confirmed = false) {
+  goTab("play");
+  const s = P.mode === "online" ? P.lastOnline : null;
+  if (s && s.code === inv.code && s.createdAt === inv.made) return; // already in it
+  if (s && (s.status === "playing" || s.status === "lobby")) { toast("Leave this room first, then open the invite again."); return; }
+  if (!confirmed && (dailyOn() || quitPending() || challengeOpen())) {
+    sheet(`<h3>Join your friend's game</h3><p style="margin:0">${dailyOn() ? "Your Daily game" : "The game on the table"} will count as a loss.</p>
+      <div class="row end"><button class="btn" data-x>Cancel</button><button class="btn primary" data-go>Join</button></div>`, (el) => {
+      el.querySelector("[data-x]").onclick = closeSheet;
+      el.querySelector("[data-go]").onclick = () => { closeSheet(); acceptInvite(inv, true); };
+    });
+    return;
+  }
+  if (s && online) await online.leave();
+  openOnline();
+  P.invite = inv;
+  $("#oCode").value = inv.code;
+  if (S.name) $("#oJoin").click();
+  else { $("#oMsg").textContent = "Type your name, then tap Join."; $("#oName").focus({ preventScroll: true }); }
+}
 async function leaveOnline(newRoom, toComputer) {
   if (!(await Profile.confirmQuit("online"))) return;
   if (online) await online.leave();
@@ -826,7 +855,8 @@ async function leaveOnline(newRoom, toComputer) {
 /* --------------------------------------------------------------- boot */
 initStudy({ ordinal });
 initTable();
-const startTab = (location.hash || "#play").slice(1);
+const invite = readInvite();
+const startTab = invite ? "play" : (location.hash || "#play").slice(1);
 history.replaceState({ tab: startTab }, "", "#" + startTab);
 let hadRoom = false;
 try { hadRoom = !!JSON.parse(localStorage.getItem("online.connect-four") || "null"); } catch (e) {}
@@ -846,7 +876,8 @@ getOnline().resume().then((back) => {
   const s = P.lastOnline || { status: "none" };
   if (s.options) { const [W, H] = sizeOf(s.options); loadMainThreadSolver(W, H); }
   render(s);
-}).catch(() => { P.resuming = false; if (P.snap && P.snap.pub) render(P.snap, { animate: false }); });
+}).catch(() => { P.resuming = false; if (P.snap && P.snap.pub) render(P.snap, { animate: false }); })
+  .then(() => { if (invite) acceptInvite(invite); });
 
 /* ---------------------------------------------- rules + guided first game */
 function openRules() { if (window.COACH) { closeSheet(); COACH.rules(tutRules()); } }
@@ -876,7 +907,7 @@ if (window.COACH) {
   });
   if (P.guided && P.snap && P.snap.pub && !P.snap.pub.result) tour.resume(); // carry on after a reload
   // offered once, to a new player only
-  else if (!S.current && !S.history.length && !Profile.stats().games && !tour.seen() && startTab === "play")
+  else if (!invite && !S.current && !S.history.length &&!Profile.stats().games && !tour.seen() && startTab === "play")
     COACH.offer({ id: "c4-first", title: "New to Connect Four?", text: "A guided first game against the Beginner computer, one step at a time.", yes: "Teach me", no: "No thanks", onYes: () => startGuided(), place: "auto", avoid: ["#bNew"] });
 }
 hooks.openRules = openRules;
