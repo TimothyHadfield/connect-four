@@ -80,5 +80,6 @@
 
 ## 2026-12-30 — friend ratings, slice 4 (builder, build 25)
 - **Built:** kit 2.4.0: the friend rating (7×6 only), the "Rated" mark, no Hint or solver chips and no computer in an away seat while such a game is on, leaving asks first and is a loss. When the friend leaves, the computer plays on as before, unrated.
+- **Also:** game-pwa 1.5.0 copied (no more false "new version" that could reload mid-game); the phone's Back closes My stats (profile kit 2.3).
 - **Found:** the news stream between browser and Firestore sometimes stalls in WebKit; the kit now sends results as plain requests and asks again a few times.
 - **Verified:** npm 72/72; `_online/test/match.browsers.mjs` (win, leave, host leaves, one-sided, disagreeing, guest, old build), emulators only; screenshots looked at.
