@@ -76,6 +76,7 @@ root.innerHTML = `
 <div class="play-grid">
   <div class="play-main">
     <div class="tabletop tbl-surface tbl-wood-dark" id="ptable">
+      <a class="hub" href="../" aria-label="All games"><img src="icon.svg" alt=""></a>
       <button type="button" class="pf-open c4-me" id="bMe" aria-label="My stats"></button>
       <div class="players" id="pl"></div>
       <div class="stage" id="pstage"><div class="board-host" id="pboard"></div></div>

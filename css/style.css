@@ -356,3 +356,11 @@ table.strength th:first-child, table.strength td:first-child { text-align: left;
 .fx-set .fx-test { min-height: 36px; padding: 5px 12px; font-size: 13.5px; background: var(--card); cursor: pointer; }
 /* challenge games (shared kit) */
 .status .pf-mark { margin-left: 6px; vertical-align: middle; }
+/* the game's icon at the top left: opens the menu of all games (on a laptop the menu on the edge has it) */
+.hub { position: relative; flex: none; display: block; width: 26px; height: 26px; }
+.hub img { display: block; width: 26px; height: 26px; border-radius: 6px; }
+.hub::after { content: ""; position: absolute; inset: -8px -10px -8px -8px; }
+.tabletop > .hub { position: absolute; left: 8px; top: 9px; z-index: 2; }
+@media (max-width: 899px) { .c4-me { left: 38px; } }
+@media (min-width: 900px) { .hub { display: none; } }
+@media (max-width: 380px) { .tabletop > .hub { left: 4px; } .c4-me { left: 30px; padding: 3px 2px; } }
