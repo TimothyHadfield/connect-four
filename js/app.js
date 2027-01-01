@@ -901,7 +901,8 @@ function askLeave() {
 }
 async function leaveOnline(newRoom, toComputer) {
   if (!(await askLeave())) return;
-  if (online) await online.leave();
+  const gone = online && online.leave(); // up to 3 s with the host away
+  if (!toComputer) await gone;          // from the form: back at once, or the form opened again meanwhile would close
   P.room = null; // the room is left: the next local game must not try to close it ("Only the host can do that.")
   Profile.abandon("online"); // nothing open any more = nothing happens
   Profile.match.close();
