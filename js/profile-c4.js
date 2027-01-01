@@ -5,7 +5,7 @@
  * score of the stronger level against the next one down -> gap = 400·log10(p / (1 − p)).
  * easy > beginner 90.7% (+394), medium > easy 86.6% (+324), strong > medium 76.4% (+204),
  * perfect > strong 89.5% (+372). Beginner anchored at 800, rounded to 50. */
-import { winsAt, heights, drop } from "./rules.js";
+import { winsAt, heights, drop } from "./rules.js?v=1";
 
 export const C4_LEVELS = [
   { id: "beginner", name: "Beginner", rating: 800 },

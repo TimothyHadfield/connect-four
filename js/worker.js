@@ -5,10 +5,10 @@
  *   {type:"analyze", id, cells, W, H, toMove, firstDisc, popout, five, power, pw, depth}
  *        -> {type:"analysis", id, cols, done}      (several, as columns resolve)
  */
-import { makeFast, fitsWasm } from "./fast.js";
-import { decodeBook } from "./book.js";
-import { useFast, useBook, analyzeColumns, botMove, popValues, BOOK_DEPTH } from "./ai.js";
-import { varValues } from "./variants.js";
+import { makeFast, fitsWasm } from "./fast.js?v=1";
+import { decodeBook } from "./book.js?v=1";
+import { useFast, useBook, analyzeColumns, botMove, popValues, BOOK_DEPTH } from "./ai.js?v=1";
+import { varValues } from "./variants.js?v=1";
 
 let size = "";
 let wasmBytes = null;

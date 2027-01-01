@@ -83,3 +83,6 @@
 - **Also:** game-pwa 1.5.0 copied (no more false "new version" that could reload mid-game); the phone's Back closes My stats (profile kit 2.3).
 - **Found:** the news stream between browser and Firestore sometimes stalls in WebKit; the kit now sends results as plain requests and asks again a few times.
 - **Verified:** npm 72/72; `_online/test/match.browsers.mjs` (win, leave, host leaves, one-sided, disagreeing, guest, old build), emulators only; screenshots looked at.
+
+## 2027-01-01 — shared kits e980ca45 / 2.5.2 / 1.0.4 (kit rollout builder, build 34)
+- Kits copied, imports tagged, Back stops a join in progress, no message for a join that was left. Verified on the emulators in WebKit (join and leave with the host away, Back while joining, reload without internet, host reload after a friend's move) + `npm test`.

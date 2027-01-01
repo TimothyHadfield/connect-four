@@ -4,7 +4,7 @@ export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&a
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
-import { cleanSettings } from "./saved.js";
+import { cleanSettings } from "./saved.js?v=1";
 
 const KEY = "c4:v1";
 export const S = (() => {
@@ -65,7 +65,7 @@ export function help(title, body) {
 }
 export const q = (key) => `<button class="q" data-help="${key}" aria-label="Why?">?</button>`;
 
-export const BUILD = "31";
+export const BUILD = "34";
 export function ordinal(n) { const s = ["th", "st", "nd", "rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
 /** Hooks the page controller fills in (avoids importing app.js, which would load a second copy). */
 export const hooks = { settingsChanged: () => {}, openRules: () => {}, startGuided: () => {} };

@@ -1,8 +1,8 @@
 /* The players' places at the table: each player's own discs lying in short
  * stacks in front of them (like real players keep them), and a small name plate.
  * Your seat is the near edge of the table, the other player sits across. */
-import "./game-table.js";
-import { esc } from "./ui.js";
+import "./game-table.js?v=1";
+import { esc } from "./ui.js?v=1";
 
 const PER = 7;                 // discs per stack, as people usually stack them
 const RX = 12, RY = 6, T = 3.2, SLOT = 29;

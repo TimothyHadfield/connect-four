@@ -1,7 +1,7 @@
 /* Settings tab. Every choice saves at once (no Save button). */
-import { S, save, $, esc, q, BUILD, hooks } from "./ui.js";
-import { LEVELS, LEVEL_NAMES } from "./ai.js";
-import { variantOf } from "./game.js";
+import { S, save, $, esc, q, BUILD, hooks } from "./ui.js?v=1";
+import { LEVELS, LEVEL_NAMES } from "./ai.js?v=1";
+import { variantOf } from "./game.js?v=1";
 const settingsChanged = (w) => hooks.settingsChanged(w);
 
 export const RULE_LIST = [["", "Classic"], ["popout", "Pop Out"], ["five", "Five"], ["power", "Power"]];

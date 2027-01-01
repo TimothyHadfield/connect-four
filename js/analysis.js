@@ -3,9 +3,9 @@
  * still busy with an old position is stopped and replaced, and every reply is
  * checked against a generation number so a late answer never lands on a new game. */
 
-import { describeScore } from "./ai.js";
+import { describeScore } from "./ai.js?v=1";
 
-function spawn() { return new Worker(new URL("./worker.js", import.meta.url), { type: "module" }); }
+function spawn() { return new Worker(new URL("./worker.js?v=1", import.meta.url), { type: "module" }); }
 
 export class Analyst {
   constructor(bits = 21) { this.bits = bits; this.w = null; this.gen = 0; this.busy = false; this.cb = null; }

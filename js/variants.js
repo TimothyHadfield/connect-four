@@ -9,7 +9,7 @@
  * it until it wins something or saves the game. Pure and synchronous: runs in
  * the Web Worker and in an online room's host page. */
 
-import { hasLine, winsAt } from "./rules.js";
+import { hasLine, winsAt } from "./rules.js?v=1";
 
 export const VAR_DEPTH = {
   five: { perfect: 7, strong: 6, medium: 3, easy: 2, beginner: 0 },

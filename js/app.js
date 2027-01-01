@@ -1,22 +1,22 @@
 /* Connect Four: page controller (tabs, Play, online rooms, Settings). */
-import "./fx.js";
-import { defineSounds, react, refuse, release, scoreBump, boardAnim } from "./sfx.js";
-import { game, SIZES, setBot, sizeOf, variantOf, VARIANT_NAMES, POWER_NAMES, actOf } from "./game.js";
-import { createLocal, createOnline, findPlayers, readInvite, shareInvite } from "./online.js?v=b68202f2";
-import { Board } from "./board.js";
-import { Analyst, BotClient, chipsFor, bestLine, popChips, colList } from "./analysis.js";
-import { LEVELS, LEVEL_NAMES, botMove, useFast, useBook } from "./ai.js";
-import { makeFast, fitsWasm } from "./fast.js";
-import { decodeBook } from "./book.js";
-import { S, save, $, $$, esc, toast, sheet, closeSheet, help, q, discIcon, ordinal, hooks, today } from "./ui.js";
-import { HELP } from "./help.js";
-import { initStudy, showStudy, studyGame } from "./study.js";
-import { initTable, showTable } from "./table.js";
-import { renderSettings, SIZE_LIST, RULE_LIST } from "./settings.js";
-import { seatHTML, discsLeft, discsEach, liftOff } from "./seats.js";
-import "./profile.js?v=2.4.3";
-import { C4_LEVELS, C4_ACHIEVEMENTS, C4_LOG, c4Details, dailyOpening, profileResult, quitResult, seedFromHistory } from "./profile-c4.js";
-import { rules as tutRules, steps as tutSteps } from "./tutorial.js";
+import "./fx.js?v=1";
+import { defineSounds, react, refuse, release, scoreBump, boardAnim } from "./sfx.js?v=1";
+import { game, SIZES, setBot, sizeOf, variantOf, VARIANT_NAMES, POWER_NAMES, actOf } from "./game.js?v=1";
+import { createLocal, createOnline, findPlayers, readInvite, shareInvite } from "./online.js?v=e980ca45";
+import { Board } from "./board.js?v=1";
+import { Analyst, BotClient, chipsFor, bestLine, popChips, colList } from "./analysis.js?v=1";
+import { LEVELS, LEVEL_NAMES, botMove, useFast, useBook } from "./ai.js?v=1";
+import { makeFast, fitsWasm } from "./fast.js?v=1";
+import { decodeBook } from "./book.js?v=1";
+import { S, save, $, $$, esc, toast, sheet, closeSheet, help, q, discIcon, ordinal, hooks, today } from "./ui.js?v=1";
+import { HELP } from "./help.js?v=1";
+import { initStudy, showStudy, studyGame } from "./study.js?v=1";
+import { initTable, showTable } from "./table.js?v=1";
+import { renderSettings, SIZE_LIST, RULE_LIST } from "./settings.js?v=1";
+import { seatHTML, discsLeft, discsEach, liftOff } from "./seats.js?v=1";
+import "./profile.js?v=2.5.2";
+import { C4_LEVELS, C4_ACHIEVEMENTS, C4_LOG, c4Details, dailyOpening, profileResult, quitResult, seedFromHistory } from "./profile-c4.js?v=1";
+import { rules as tutRules, steps as tutSteps } from "./tutorial.js?v=1";
 
 const COLOR = ["Red", "Yellow"];
 let tour = null; // the guided first game (js/tutorial.js + shared js/coach.js)
@@ -40,6 +40,7 @@ window.addEventListener("popstate", () => {
   // Back with a sheet open closes the sheet and stays on this screen
   if ($("#overlay").classList.contains("show")) { closeSheet(); history.pushState({ tab: curTab }, "", "#" + curTab); return; }
   if (window.COACH && COACH.rulesOpen()) { COACH.closeRules(); history.pushState({ tab: curTab }, "", "#" + curTab); return; }
+  if (joining) leaveOnline(false, true);
   goTab((location.hash || "#play").slice(1), false);
 });
 document.addEventListener("click", (e) => {
@@ -771,7 +772,7 @@ export function newGameSheet() {
 }
 
 /* -------------------------------------------------------------- online */
-let online = null;
+let online = null, joining = false; // joining: a friend's host has been asked for a seat and hasn't answered yet
 function getOnline() {
   if (!online) {
     online = createOnline({ game, gameId: "connect-four", botDelayMs: 700 });
@@ -852,8 +853,10 @@ function renderOnline(snap) {
     $("#oMsg").textContent = "Joining…";
     const inv = P.invite && P.invite.code === code ? P.invite : null;
     P.invite = null; // one try: a code typed by hand afterwards means whatever room has it now
+    joining = true;
     const r = await online.joinRoom(code, name(), { made: inv ? inv.made : 0 });
-    if (r.ok) return;
+    joining = false;
+    if (r.ok || r.left) return; // left = Back while the host was still asked: the form is gone, or a new one
     $("#oMsg").textContent = r.message;
     if (inv) $("#oCode").value = "";
   };

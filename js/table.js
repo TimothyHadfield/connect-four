@@ -1,10 +1,10 @@
 /* Table tab: copy a real board into the phone and get the solver's verdict. */
-import { S, save, $, $$, esc, toast, q, discIcon, ordinal } from "./ui.js";
-import { Board } from "./board.js";
-import { Analyst, chipsFor, bestLine, popChips, colList } from "./analysis.js";
-import { sizeOf } from "./game.js";
-import { hasLine, lineCells } from "./rules.js";
-import { dropSound, refuse, release, boardAnim } from "./sfx.js";
+import { S, save, $, $$, esc, toast, q, discIcon, ordinal } from "./ui.js?v=1";
+import { Board } from "./board.js?v=1";
+import { Analyst, chipsFor, bestLine, popChips, colList } from "./analysis.js?v=1";
+import { sizeOf } from "./game.js?v=1";
+import { hasLine, lineCells } from "./rules.js?v=1";
+import { dropSound, refuse, release, boardAnim } from "./sfx.js?v=1";
 
 const T = { brush: "auto", starter: 1, cells: null, W: 7, H: 6, stack: [], popout: false, gen: 0 };
 const analyst = new Analyst(21);

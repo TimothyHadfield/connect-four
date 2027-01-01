@@ -1,5 +1,5 @@
 /* Text behind the small "?" buttons: says WHY, in plain words. */
-import { strengthTable } from "./strength.js";
+import { strengthTable } from "./strength.js?v=1";
 
 export const HELP = {
   chips: ["What the chips mean", `

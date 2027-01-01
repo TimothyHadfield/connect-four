@@ -1,13 +1,13 @@
 /* Study tab: Review a finished game move by move with the solver's verdict and
  * points lost, solve Puzzles, and browse the Lab (opening map, board sizes,
  * cell power, computer strength). */
-import { S, save, $, $$, esc, toast, q, sheet, closeSheet, discIcon } from "./ui.js";
-import { Board } from "./board.js";
-import { Analyst, BotClient, chipsFor, bestLine, popChips, PWIN, colList } from "./analysis.js";
-import { replay, legalMoves, sizeOf, variantOf, VARIANT_NAMES, POWER_NAMES } from "./game.js";
-import { LEVEL_NAMES } from "./ai.js";
-import { winsAt, hasLine } from "./rules.js";
-import { strengthTable } from "./strength.js";
+import { S, save, $, $$, esc, toast, q, sheet, closeSheet, discIcon } from "./ui.js?v=1";
+import { Board } from "./board.js?v=1";
+import { Analyst, BotClient, chipsFor, bestLine, popChips, PWIN, colList } from "./analysis.js?v=1";
+import { replay, legalMoves, sizeOf, variantOf, VARIANT_NAMES, POWER_NAMES } from "./game.js?v=1";
+import { LEVEL_NAMES } from "./ai.js?v=1";
+import { winsAt, hasLine } from "./rules.js?v=1";
+import { strengthTable } from "./strength.js?v=1";
 
 const analyst = new Analyst(21);
 const solverBot = new BotClient(21);

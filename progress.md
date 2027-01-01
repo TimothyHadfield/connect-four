@@ -1,6 +1,7 @@
 # progress — Connect Four
 
 ## START HERE
+2027-01-01 (build 34): **shared kits swapped: `online.js` e980ca45, profile 2.5.2, fx 1.0.4** (nobody waits after the host's page reloads right after a friend's move; leaving takes at most about 3 s). `js/app.js`: Back while the host hasn't answered stops the join, and a join that was left says nothing (`r.left`). Every import and the worker now carry a `?v=`: the same file has the same tag everywhere (else it loads twice); `manager-data/briefs/kit-bump.mjs` raises them, `BUILD` in `js/ui.js` by hand.
 Read this, then CLAUDE.md (commands, traps), then docs/rules-check.md and docs/ideas.md. Last updated 2026-12-01 (build 17 Perfect strength pass; build 16 fit pass; earlier: build 13, wave 3: Five in a row + Power discs variants, Videos in the rules sheet, one-column Hint, Play again, touch ghost disc, Board/Rules rows in New game, computer speed).
 
 ## Goal right now

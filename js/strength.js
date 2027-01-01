@@ -1,6 +1,6 @@
 /* The measured "How strong?" table (numbers come from tools/strength.mjs). */
-import { STRENGTH } from "./strength-data.js";
-import { LEVELS, LEVEL_NAMES } from "./ai.js";
+import { STRENGTH } from "./strength-data.js?v=1";
+import { LEVELS, LEVEL_NAMES } from "./ai.js?v=1";
 
 export function strengthTable() {
   if (!STRENGTH || !STRENGTH.pairs) return `<p>Not measured yet.</p>`;

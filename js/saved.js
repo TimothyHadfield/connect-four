@@ -1,7 +1,7 @@
 /* Checks everything read back from localStorage, field by field. A broken or
  * hand-edited value falls back to its default instead of breaking a tab; saved
  * games are replayed through the rules and dropped if any move is illegal. */
-import { replay, SIZES } from "./game.js";
+import { replay, SIZES } from "./game.js?v=1";
 
 export const LEVEL_KEYS = ["beginner", "easy", "medium", "strong", "perfect"];
 

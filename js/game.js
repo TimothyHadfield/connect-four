@@ -21,7 +21,7 @@
  *                        row (the column slides down; lines are judged like a pop);
  *      Wall  {c, w:"w"}: a grey disc (cell value 3) that belongs to nobody. */
 
-import { winsAt, hasLine, lineCells, drop, pop, isFull, boardKey } from "./rules.js";
+import { winsAt, hasLine, lineCells, drop, pop, isFull, boardKey } from "./rules.js?v=1";
 
 export const SIZES = { "7x6": [7, 6], "8x7": [8, 7], "9x7": [9, 7], "6x5": [6, 5], "5x4": [5, 4] };
 

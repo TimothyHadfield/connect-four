@@ -12,12 +12,12 @@
  * Pop Out uses its own search (Perfect: js/popdeep.js; then depth 6 / 4 / 2 / random); Five in a row and
  * Power discs use js/variants.js. */
 
-import { makeSolver, BIG } from "./solver.js";
-import { bookKey, bookKeyWH } from "./book.js";
-import { winsAt, hasLine, isFull } from "./rules.js";
-import { ABORTED } from "./fast.js";
-import { chooseVar } from "./variants.js";
-import { popDeep } from "./popdeep.js";
+import { makeSolver, BIG } from "./solver.js?v=1";
+import { bookKey, bookKeyWH } from "./book.js?v=1";
+import { winsAt, hasLine, isFull } from "./rules.js?v=1";
+import { ABORTED } from "./fast.js?v=1";
+import { chooseVar } from "./variants.js?v=1";
+import { popDeep } from "./popdeep.js?v=1";
 
 export const LEVELS = ["perfect", "strong", "medium", "easy", "beginner"];
 export const LEVEL_NAMES = { perfect: "Perfect", strong: "Strong", medium: "Medium", easy: "Easy", beginner: "Beginner" };
